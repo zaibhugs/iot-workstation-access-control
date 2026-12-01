@@ -1,6 +1,15 @@
 import './bootstrap';
 import 'flowbite';
 
+// Installed PWA should open the dashboard, not the public homepage.
+(function () {
+    var isStandalone = window.matchMedia('(display-mode: standalone)').matches
+        || window.navigator.standalone === true;
+    if (isStandalone && window.location.pathname === '/') {
+        window.location.replace('/dashboard');
+    }
+})();
+
 /*
  * Register the minimal service worker required for "Install app".
  * It only passes requests through to the network — nothing is cached.

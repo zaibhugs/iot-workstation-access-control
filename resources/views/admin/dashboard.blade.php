@@ -657,7 +657,9 @@
 
             <div class="mt-6">
 
-                <div id="column-chart"></div>
+                <div id="column-chart" class="min-h-[350px]">
+                    <div class="skeleton h-[350px] w-full rounded-xl" aria-hidden="true"></div>
+                </div>
 
             </div>
 
@@ -693,7 +695,9 @@
                 <div
                     id="pie-chart"
                     class="min-h-[300px]"
-                ></div>
+                >
+                    <div class="skeleton h-[300px] w-full rounded-xl" aria-hidden="true"></div>
+                </div>
 
             </div>
 

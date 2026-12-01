@@ -14,8 +14,8 @@ use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 // Public Routes
-// Send visitors straight to the dashboard; guests are redirected to login by auth.
-Route::redirect('/', '/dashboard');
+// Browser visitors see the homepage; installed PWAs launch via manifest start_url (/dashboard).
+Route::view('/', 'welcome')->middleware('guest');
 
 // Authentication
 // Same for the login form: an active session goes to the dashboard.
