@@ -82,34 +82,38 @@
         </a>
 
 
-        {{-- Install app (hidden once running in standalone mode) --}}
-        <button
-            type="button"
-            data-mobile-install
-            class="ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-blue-600 transition active:bg-blue-50 touch-target-compact"
-            aria-label="Install app"
-        >
+        <div class="ml-auto flex items-center gap-2">
 
-            <x-icon name="download" class="h-5 w-5" />
-
-        </button>
-
-
-        <button
-            type="button"
-            data-mobile-more-open
-            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-2 ring-gray-100 transition active:scale-95 touch-target-compact"
-            aria-label="Open menu"
-            aria-controls="mobileMoreSheet"
-        >
-
-            <img
-                src="{{ $avatar }}"
-                class="h-full w-full rounded-xl object-cover"
-                alt="{{ Auth::user()->name }}"
+            {{-- Install app (hidden once running in standalone mode) --}}
+            <button
+                type="button"
+                data-mobile-install
+                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-blue-600 transition active:bg-blue-50 touch-target-compact"
+                aria-label="Install app"
             >
 
-        </button>
+                <x-icon name="download" class="h-5 w-5" />
+
+            </button>
+
+
+            <button
+                type="button"
+                data-mobile-more-open
+                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-2 ring-gray-100 transition active:scale-95 touch-target-compact"
+                aria-label="Open menu"
+                aria-controls="mobileMoreSheet"
+            >
+
+                <img
+                    src="{{ $avatar }}"
+                    class="h-full w-full rounded-xl object-cover"
+                    alt="{{ Auth::user()->name }}"
+                >
+
+            </button>
+
+        </div>
 
     </div>
 
