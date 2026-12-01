@@ -429,7 +429,7 @@
                         </span>
 
                         <span>
-                            Device
+                            Devices
                         </span>
 
                     </a>
