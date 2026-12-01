@@ -23,7 +23,7 @@
     ========================================================== --}}
     <meta
         name="theme-color"
-        content="#2563eb"
+        content="#ffffff"
     >
 
     <meta
@@ -719,7 +719,7 @@
         MAIN CONTENT
     ========================================================== --}}
     <main
-        class="min-h-screen bg-gray-50 pb-[calc(5rem+env(safe-area-inset-bottom))] pt-16 md:ml-64 md:pb-0 md:pt-20"
+        class="min-h-screen bg-gray-50 pb-[calc(5rem+env(safe-area-inset-bottom))] pt-[calc(3.5rem+env(safe-area-inset-top))] md:ml-64 md:pb-0 md:pt-20"
     >
 
         <div class="p-4 sm:p-6 lg:p-8">

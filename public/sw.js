@@ -1,26 +1,51 @@
 /*
- * Minimal service worker — installability only.
+ * Minimal service worker — installability + simple offline fallback.
  *
- * Chrome will not offer "Install app" unless a service worker with a fetch
- * handler is registered. This one deliberately caches NOTHING: every request
- * goes straight to the server, because workstation data must never be stale.
- *
- * No offline mode. No asset caching. No background sync.
+ * Only /offline.html is cached for navigation fallback when the network is
+ * unavailable. No dashboard, API, asset, or workstation data is cached.
  */
+const OFFLINE_CACHE = 'olh-offline-v1';
+const OFFLINE_URL = '/offline.html';
 
-self.addEventListener('install', function () {
-    self.skipWaiting();
+self.addEventListener('install', function (event) {
+    event.waitUntil(
+        caches.open(OFFLINE_CACHE).then(function (cache) {
+            return cache.add(new Request(OFFLINE_URL, { cache: 'reload' }));
+        }).then(function () {
+            return self.skipWaiting();
+        })
+    );
 });
 
 self.addEventListener('activate', function (event) {
-    event.waitUntil(self.clients.claim());
+    event.waitUntil(
+        caches.keys().then(function (keys) {
+            return Promise.all(keys.map(function (key) {
+                if (key !== OFFLINE_CACHE) {
+                    return caches.delete(key);
+                }
+            }));
+        }).then(function () {
+            return self.clients.claim();
+        })
+    );
 });
 
 self.addEventListener('fetch', function (event) {
     var request = event.request;
 
-    // Let the browser handle non-GET requests normally.
     if (request.method !== 'GET') {
+        return;
+    }
+
+    if (request.mode === 'navigate') {
+        event.respondWith(
+            fetch(request).catch(function () {
+                return caches.match(OFFLINE_URL).then(function (cached) {
+                    return cached || Response.error();
+                });
+            })
+        );
         return;
     }
 

@@ -1,13 +1,15 @@
 {
+    "id": "/dashboard",
     "name": "Open Learning Hub – Workstation Monitoring",
     "short_name": "OLH Hub",
     "description": "Workstation access control and utilization monitoring for the Open Learning Hub of Southern Leyte State University – Sogod Campus.",
     "start_url": "/dashboard",
     "scope": "/",
     "display": "standalone",
+    "display_override": ["standalone", "browser"],
     "orientation": "portrait-primary",
     "background_color": "#f9fafb",
-    "theme_color": "#2563eb",
+    "theme_color": "#ffffff",
     "icons": [
         {
             "src": "/image/icon-192.png",

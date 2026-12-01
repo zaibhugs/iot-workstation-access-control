@@ -14,3 +14,68 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
         });
     });
 }
+
+// Lightweight mobile/perceived-performance loading bar for normal navigations.
+(function () {
+    var bar = null;
+    var timer = null;
+
+    function ensureBar() {
+        if (bar) return bar;
+        bar = document.createElement('div');
+        bar.id = 'app-loading-bar';
+        bar.style.cssText = 'position:fixed;top:0;left:0;height:3px;width:0;opacity:0;z-index:9999;background:#2563eb;box-shadow:0 0 8px rgba(37,99,235,.45);transition:width .25s ease,opacity .15s ease;pointer-events:none;';
+        document.body.appendChild(bar);
+        return bar;
+    }
+
+    function showBar() {
+        var el = ensureBar();
+        clearTimeout(timer);
+        el.style.opacity = '1';
+        el.style.width = '18%';
+        requestAnimationFrame(function () {
+            el.style.width = '72%';
+        });
+        timer = setTimeout(function () {
+            el.style.width = '88%';
+        }, 800);
+    }
+
+    function hideBar() {
+        if (!bar) return;
+        clearTimeout(timer);
+        bar.style.width = '100%';
+        bar.style.opacity = '0';
+        setTimeout(function () {
+            if (bar) bar.style.width = '0';
+        }, 180);
+    }
+
+    window.addEventListener('pageshow', hideBar);
+    window.addEventListener('beforeunload', function () {
+        // Keep visible during real page unload; pageshow handles bfcache restore.
+    });
+
+    document.addEventListener('click', function (e) {
+        var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+        if (!a) return;
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        if (a.target && a.target !== '_self') return;
+        if (a.hasAttribute('download') || a.dataset.noLoadingBar !== undefined) return;
+        var href = a.getAttribute('href');
+        if (!href || href.startsWith('#') || href.startsWith('javascript:') || href.startsWith('mailto:') || href.startsWith('tel:')) return;
+        var url;
+        try { url = new URL(a.href, window.location.href); } catch (_) { return; }
+        if (url.origin !== window.location.origin) return;
+        if (url.pathname === window.location.pathname && url.search === window.location.search && url.hash) return;
+        showBar();
+    }, true);
+
+    document.addEventListener('submit', function (e) {
+        if (e.defaultPrevented) return;
+        var form = e.target;
+        if (form && form.dataset.noLoadingBar !== undefined) return;
+        showBar();
+    }, true);
+})();

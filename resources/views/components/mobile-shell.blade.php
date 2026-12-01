@@ -57,7 +57,7 @@
     APP BAR
 ========================================================== --}}
 <header
-    class="fixed inset-x-0 top-0 z-50 border-b border-gray-200 bg-white/90 backdrop-blur-md md:hidden"
+    class="fixed inset-x-0 top-0 z-50 border-b border-gray-200 bg-white/90 pt-[env(safe-area-inset-top)] backdrop-blur-md md:hidden"
 >
 
     <div class="flex h-14 items-center gap-3 px-4">
@@ -86,7 +86,7 @@
         <button
             type="button"
             data-mobile-install
-            class="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-blue-600 transition active:bg-blue-50"
+            class="ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-blue-600 transition active:bg-blue-50 touch-target-compact"
             aria-label="Install app"
         >
 
@@ -98,7 +98,7 @@
         <button
             type="button"
             data-mobile-more-open
-            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-2 ring-gray-100 transition active:scale-95"
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-2 ring-gray-100 transition active:scale-95 touch-target-compact"
             aria-label="Open menu"
             aria-controls="mobileMoreSheet"
         >

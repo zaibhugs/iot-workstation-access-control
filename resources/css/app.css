@@ -67,6 +67,80 @@
         background-size: 1.25rem 1.25rem;
     }
 
+    /* Prevent iOS input zoom and improve mobile form ergonomics. */
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    select:not(.filter-select),
+    textarea {
+        font-size: 16px;
+    }
+
+    /* Comfortable tap targets for common controls. */
+    .touch-target,
+    button,
+    [role="button"],
+    input[type="submit"],
+    input[type="button"] {
+        min-height: 44px;
+    }
+
+    /* Keep icon-only/small controls opt-out via explicit class. */
+    .touch-target-compact {
+        min-height: 0;
+    }
+
+    /* Generic mobile helpers for dense admin screens. */
+    .mobile-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .mobile-scroll-x {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .mobile-sticky-actions {
+        position: sticky;
+        bottom: calc(4.75rem + env(safe-area-inset-bottom));
+        z-index: 20;
+        background: rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(8px);
+        border-top: 1px solid #e5e7eb;
+        padding: 0.75rem 1rem;
+    }
+
+}
+
+/* Progressive enhancement: cross-document view transitions for supported browsers. */
+@view-transition {
+    navigation: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    @view-transition {
+        navigation: none;
+    }
+
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* Lightweight skeleton placeholder for mobile/perceived loading states. */
+.skeleton {
+    background: linear-gradient(90deg, #e5e7eb 25%, #f3f4f6 37%, #e5e7eb 63%);
+    background-size: 400% 100%;
+    animation: skeleton-shimmer 1.2s ease-in-out infinite;
+    border-radius: 0.5rem;
+}
+
+@keyframes skeleton-shimmer {
+    0% { background-position: 100% 0; }
+    100% { background-position: 0 0; }
 }
 
 
