@@ -708,7 +708,7 @@
 
 
                 <div
-                    class="rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-50 p-4"
+                    class="sidebar-info-card rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-50 p-4"
                 >
 
                     <div class="flex items-start gap-3">
