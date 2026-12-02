@@ -16,7 +16,7 @@ import 'flowbite';
  * this only handles clicks, saved preference, and tab sync.
  */
 (function () {
-    var storageKey = 'olh-theme';
+    var storageKey = 'user_theme';
     var root = document.documentElement;
     var themeColor = document.querySelector('meta[name="theme-color"]');
 

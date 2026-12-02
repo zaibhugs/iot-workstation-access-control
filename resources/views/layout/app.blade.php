@@ -78,7 +78,7 @@
     <script>
         (function () {
             try {
-                var theme = localStorage.getItem('olh-theme');
+                var theme = localStorage.getItem('user_theme');
 
                 if (theme !== 'dark' && theme !== 'light') {
                     theme = 'light';
@@ -99,6 +99,25 @@
             }
         })();
     </script>
+
+
+    {{-- Paint the page background before the stylesheet loads so a saved dark
+         theme does not flash white on reload. Mirrors the app's base colors. --}}
+    <style>
+        html {
+            background-color: #f9fafb;
+            color-scheme: light;
+        }
+
+        html.dark {
+            background-color: #020617;
+            color-scheme: dark;
+        }
+
+        html.dark body {
+            background-color: #020617;
+        }
+    </style>
 
 
     @vite([
