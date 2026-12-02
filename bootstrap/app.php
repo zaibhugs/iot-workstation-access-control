@@ -13,7 +13,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        
+
+        // Read by the app layout to paint the saved theme before first paint.
+        // JavaScript writes this cookie, so it must stay unencrypted.
+        $middleware->encryptCookies(except: ['user_theme']);
+
         $middleware->alias([
             'device.auth' => \App\Http\Middleware\AuthenticateDeviceToken::class,
             'reap.sessions' => \App\Http\Middleware\ReapStaleSessions::class,

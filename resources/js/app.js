@@ -12,13 +12,38 @@ import 'flowbite';
 
 /*
  * Simple light/dark theme switch.
- * The document class is set before paint in layout/app.blade.php;
- * this only handles clicks, saved preference, and tab sync.
+ * Blade renders the saved class from the `user_theme` cookie before first
+ * paint; this handles clicks, saving the choice, and tab sync.
  */
 (function () {
-    var storageKey = 'user_theme';
     var root = document.documentElement;
+
+    // Only the authenticated app layout renders data-theme. Public pages
+    // (homepage, login) stay light even if a theme cookie is present.
+    if (!root.dataset.theme) {
+        return;
+    }
+
+    var cookieName = 'user_theme';
     var themeColor = document.querySelector('meta[name="theme-color"]');
+    var channel = 'BroadcastChannel' in window
+        ? new BroadcastChannel('user_theme')
+        : null;
+
+    function readCookie() {
+        var match = document.cookie.match(
+            new RegExp('(?:^|;\\s*)' + cookieName + '=(dark|light)(?:;|$)')
+        );
+
+        return match ? match[1] : null;
+    }
+
+    function saveTheme(theme) {
+        var secure = window.location.protocol === 'https:' ? '; Secure' : '';
+
+        document.cookie = cookieName + '=' + theme
+            + '; Path=/; Max-Age=31536000; SameSite=Lax' + secure;
+    }
 
     function currentTheme() {
         return root.classList.contains('dark') ? 'dark' : 'light';
@@ -54,10 +79,10 @@ import 'flowbite';
         syncControls(theme);
 
         if (persist) {
-            try {
-                localStorage.setItem(storageKey, theme);
-            } catch (error) {
-                // The theme still works for this page if storage is blocked.
+            saveTheme(theme);
+
+            if (channel) {
+                channel.postMessage(theme);
             }
         }
 
@@ -79,13 +104,24 @@ import 'flowbite';
         applyTheme(currentTheme() === 'dark' ? 'light' : 'dark', true);
     });
 
-    window.addEventListener('storage', function (event) {
-        if (event.key === storageKey && event.newValue) {
-            applyTheme(event.newValue, false);
+    if (channel) {
+        channel.addEventListener('message', function (event) {
+            if (event.data === 'dark' || event.data === 'light') {
+                applyTheme(event.data, false);
+            }
+        });
+    }
+
+    // Fallback for browsers without BroadcastChannel: re-read on tab focus.
+    window.addEventListener('focus', function () {
+        var saved = readCookie();
+
+        if (saved && saved !== currentTheme()) {
+            applyTheme(saved, false);
         }
     });
 
-    syncControls(currentTheme());
+    syncControls(readCookie() || currentTheme());
 })();
 
 /*

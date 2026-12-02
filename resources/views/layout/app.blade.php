@@ -1,5 +1,15 @@
+@php
+    // The theme cookie is the source of truth so the class is present in the
+    // first HTML response (Cloudflare Rocket Loader defers inline scripts).
+    $theme = request()->cookie('user_theme') === 'dark' ? 'dark' : 'light';
+@endphp
+
 <!DOCTYPE html>
-<html lang="en">
+<html
+    lang="en"
+    class="{{ $theme === 'dark' ? 'dark' : '' }}"
+    data-theme="{{ $theme }}"
+>
 
 <head>
 
@@ -23,7 +33,7 @@
     ========================================================== --}}
     <meta
         name="theme-color"
-        content="#ffffff"
+        content="{{ $theme === 'dark' ? '#020617' : '#ffffff' }}"
     >
 
     <meta
@@ -74,35 +84,9 @@
     </title>
 
 
-    {{-- Apply the saved theme before the page paints to avoid a light flash. --}}
-    <script>
-        (function () {
-            try {
-                var theme = localStorage.getItem('user_theme');
-
-                if (theme !== 'dark' && theme !== 'light') {
-                    theme = 'light';
-                }
-
-                document.documentElement.classList.toggle('dark', theme === 'dark');
-                document.documentElement.dataset.theme = theme;
-
-                if (theme === 'dark') {
-                    var themeColor = document.querySelector('meta[name="theme-color"]');
-
-                    if (themeColor) {
-                        themeColor.setAttribute('content', '#020617');
-                    }
-                }
-            } catch (error) {
-                // Keep the light default if storage is unavailable.
-            }
-        })();
-    </script>
-
-
     {{-- Paint the page background before the stylesheet loads so a saved dark
-         theme does not flash white on reload. Mirrors the app's base colors. --}}
+         theme does not flash white on reload. The class is rendered by Blade
+         above, so this works even when scripts are deferred by a CDN. --}}
     <style>
         html {
             background-color: #f9fafb;
