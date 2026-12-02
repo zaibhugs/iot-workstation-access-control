@@ -11,6 +11,77 @@ import 'flowbite';
 })();
 
 /*
+ * Simple light/dark theme switch.
+ * The document class is set before paint in layout/app.blade.php;
+ * this only handles clicks, saved preference, and tab sync.
+ */
+(function () {
+    var storageKey = 'olh-theme';
+    var root = document.documentElement;
+    var themeColor = document.querySelector('meta[name="theme-color"]');
+
+    function currentTheme() {
+        return root.classList.contains('dark') ? 'dark' : 'light';
+    }
+
+    function syncControls(theme) {
+        var isDark = theme === 'dark';
+
+        root.classList.toggle('dark', isDark);
+        root.dataset.theme = theme;
+
+        if (themeColor) {
+            themeColor.setAttribute('content', isDark ? '#020617' : '#ffffff');
+        }
+
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (toggle) {
+            toggle.setAttribute('aria-checked', isDark ? 'true' : 'false');
+        });
+    }
+
+    function applyTheme(theme, persist) {
+        if (theme !== 'dark' && theme !== 'light') {
+            theme = 'light';
+        }
+
+        syncControls(theme);
+
+        if (persist) {
+            try {
+                localStorage.setItem(storageKey, theme);
+            } catch (error) {
+                // The theme still works for this page if storage is blocked.
+            }
+        }
+
+        window.dispatchEvent(new CustomEvent('themechange', {
+            detail: { theme: theme }
+        }));
+    }
+
+    document.addEventListener('click', function (event) {
+        var toggle = event.target && event.target.closest
+            ? event.target.closest('[data-theme-toggle]')
+            : null;
+
+        if (!toggle) {
+            return;
+        }
+
+        event.preventDefault();
+        applyTheme(currentTheme() === 'dark' ? 'light' : 'dark', true);
+    });
+
+    window.addEventListener('storage', function (event) {
+        if (event.key === storageKey && event.newValue) {
+            applyTheme(event.newValue, false);
+        }
+    });
+
+    syncControls(currentTheme());
+})();
+
+/*
  * Register the minimal service worker required for "Install app".
  * It only passes requests through to the network — nothing is cached.
  * Browsers require HTTPS or localhost; on a plain HTTP LAN address this

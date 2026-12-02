@@ -1,6 +1,7 @@
 
 @import "tailwindcss";
 @import "flowbite/src/themes/default";
+@custom-variant dark (&:where(.dark, .dark *));
 @plugin "flowbite/plugin";
 @source "../node_modules/flowbite";
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
@@ -127,6 +128,286 @@
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
         scroll-behavior: auto !important;
+    }
+}
+
+
+/* =========================================================
+   LIGHT / DARK SWITCH
+========================================================= */
+.theme-toggle-track {
+    background-color: #e5e7eb;
+}
+
+.theme-toggle-thumb {
+    background-color: #ffffff;
+    transform: translateX(2px);
+}
+
+html.dark .theme-toggle-track {
+    background-color: #2563eb;
+}
+
+html.dark .theme-toggle-thumb {
+    transform: translateX(20px);
+}
+
+html.dark [data-theme-toggle] [data-theme-icon="moon"] {
+    display: none;
+}
+
+html.dark [data-theme-toggle] [data-theme-icon="sun"] {
+    display: block;
+}
+
+[data-theme-toggle] [data-theme-icon="sun"] {
+    display: none;
+}
+
+
+/* =========================================================
+   SIMPLE APP-WIDE DARK LAYER
+   Cosmetic only. Kept in the utilities layer so existing
+   hover/focus utilities can still win where present.
+========================================================= */
+html.dark {
+    color-scheme: dark;
+    background-color: #020617;
+}
+
+@layer utilities {
+
+    html.dark body,
+    html.dark main {
+        background-color: #020617;
+        color: #e2e8f0;
+    }
+
+    /* Main surfaces */
+    :where(.dark) .bg-white {
+        background-color: #0f172a;
+    }
+
+    :where(.dark) [class*="bg-white/"] {
+        background-color: rgba(15, 23, 42, 0.92);
+    }
+
+    :where(.dark) .bg-gray-50,
+    :where(.dark) .bg-slate-50,
+    :where(.dark) [class*="bg-gray-50/"],
+    :where(.dark) [class*="bg-slate-50/"] {
+        background-color: #020617;
+    }
+
+    :where(.dark) .bg-gray-100,
+    :where(.dark) .bg-slate-100 {
+        background-color: #1e293b;
+    }
+
+    :where(.dark) .bg-gray-200,
+    :where(.dark) .bg-slate-200 {
+        background-color: #334155;
+    }
+
+    /* Soft accent chips */
+    :where(.dark) .bg-blue-50 { background-color: rgba(37, 99, 235, 0.16); }
+    :where(.dark) .bg-blue-100 { background-color: rgba(37, 99, 235, 0.24); }
+    :where(.dark) .bg-sky-50 { background-color: rgba(14, 165, 233, 0.16); }
+    :where(.dark) .bg-sky-100 { background-color: rgba(14, 165, 233, 0.24); }
+    :where(.dark) .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.16); }
+    :where(.dark) .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.24); }
+    :where(.dark) .bg-green-50 { background-color: rgba(34, 197, 94, 0.16); }
+    :where(.dark) .bg-green-100 { background-color: rgba(34, 197, 94, 0.24); }
+    :where(.dark) .bg-amber-50 { background-color: rgba(245, 158, 11, 0.16); }
+    :where(.dark) .bg-amber-100 { background-color: rgba(245, 158, 11, 0.24); }
+    :where(.dark) .bg-rose-50 { background-color: rgba(244, 63, 94, 0.16); }
+    :where(.dark) .bg-rose-100 { background-color: rgba(244, 63, 94, 0.24); }
+    :where(.dark) .bg-red-50 { background-color: rgba(239, 68, 68, 0.16); }
+    :where(.dark) .bg-red-100 { background-color: rgba(239, 68, 68, 0.24); }
+    :where(.dark) .bg-violet-50 { background-color: rgba(139, 92, 246, 0.16); }
+    :where(.dark) .bg-violet-100 { background-color: rgba(139, 92, 246, 0.24); }
+    :where(.dark) .bg-indigo-50 { background-color: rgba(99, 102, 241, 0.16); }
+    :where(.dark) .bg-indigo-100 { background-color: rgba(99, 102, 241, 0.24); }
+    :where(.dark) .bg-purple-50 { background-color: rgba(168, 85, 247, 0.16); }
+    :where(.dark) .bg-purple-100 { background-color: rgba(168, 85, 247, 0.24); }
+
+    /* Text */
+    :where(.dark) .text-gray-950,
+    :where(.dark) .text-slate-950,
+    :where(.dark) .text-gray-900,
+    :where(.dark) .text-slate-900,
+    :where(.dark) .text-black {
+        color: #f8fafc;
+    }
+
+    :where(.dark) .text-gray-800,
+    :where(.dark) .text-slate-800 {
+        color: #e2e8f0;
+    }
+
+    :where(.dark) .text-gray-700,
+    :where(.dark) .text-slate-700 {
+        color: #cbd5e1;
+    }
+
+    :where(.dark) .text-gray-600,
+    :where(.dark) .text-slate-600,
+    :where(.dark) .text-gray-500,
+    :where(.dark) .text-slate-500,
+    :where(.dark) .text-gray-400,
+    :where(.dark) .text-slate-400 {
+        color: #94a3b8;
+    }
+
+    /* Accent text that would be too dark on a dark surface */
+    :where(.dark) .text-blue-600,
+    :where(.dark) .text-blue-700 { color: #60a5fa; }
+
+    :where(.dark) .text-sky-600,
+    :where(.dark) .text-sky-700 { color: #38bdf8; }
+
+    :where(.dark) .text-emerald-600,
+    :where(.dark) .text-emerald-700 { color: #34d399; }
+
+    :where(.dark) .text-green-600,
+    :where(.dark) .text-green-700 { color: #4ade80; }
+
+    :where(.dark) .text-amber-600,
+    :where(.dark) .text-amber-700 { color: #fbbf24; }
+
+    :where(.dark) .text-rose-600,
+    :where(.dark) .text-rose-700 { color: #fb7185; }
+
+    :where(.dark) .text-red-600,
+    :where(.dark) .text-red-700 { color: #f87171; }
+
+    :where(.dark) .text-violet-600,
+    :where(.dark) .text-violet-700 { color: #a78bfa; }
+
+    :where(.dark) .text-indigo-600,
+    :where(.dark) .text-indigo-700 { color: #818cf8; }
+
+    /* Borders and dividers */
+    :where(.dark) .border-gray-100,
+    :where(.dark) .border-slate-100 {
+        border-color: #1e293b;
+    }
+
+    :where(.dark) .border-gray-200,
+    :where(.dark) .border-slate-200 {
+        border-color: #334155;
+    }
+
+    :where(.dark) .border-gray-300,
+    :where(.dark) .border-slate-300 {
+        border-color: #475569;
+    }
+
+    :where(.dark) .divide-gray-100 > :not([hidden]) ~ :not([hidden]),
+    :where(.dark) .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+        border-color: #1e293b;
+    }
+
+    :where(.dark) .divide-gray-200 > :not([hidden]) ~ :not([hidden]),
+    :where(.dark) .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+        border-color: #334155;
+    }
+
+    /* Rings */
+    :where(.dark) .ring-gray-100 { --tw-ring-color: #1e293b; }
+    :where(.dark) .ring-gray-200 { --tw-ring-color: #334155; }
+    :where(.dark) .ring-white { --tw-ring-color: #020617; }
+
+    /* Hover states that would otherwise turn light */
+    :where(.dark) .hover\:bg-gray-50:hover,
+    :where(.dark) .hover\:bg-slate-50:hover,
+    :where(.dark) .hover\:bg-gray-100:hover,
+    :where(.dark) .hover\:bg-slate-100:hover {
+        background-color: #1e293b;
+    }
+
+    :where(.dark) .hover\:bg-blue-50:hover,
+    :where(.dark) .hover\:bg-blue-50\/30:hover,
+    :where(.dark) .hover\:bg-blue-50\/40:hover {
+        background-color: rgba(37, 99, 235, 0.16);
+    }
+
+    :where(.dark) .hover\:bg-red-50:hover {
+        background-color: rgba(239, 68, 68, 0.16);
+    }
+
+    :where(.dark) .hover\:text-gray-900:hover,
+    :where(.dark) .hover\:text-slate-900:hover {
+        color: #f8fafc;
+    }
+
+    :where(.dark) .hover\:text-blue-600:hover,
+    :where(.dark) .hover\:text-blue-700:hover {
+        color: #60a5fa;
+    }
+
+    :where(.dark) .group:hover .group-hover\:bg-gray-200 {
+        background-color: #334155;
+    }
+
+    :where(.dark) .group:hover .group-hover\:text-gray-600 {
+        color: #cbd5e1;
+    }
+
+    /* Inputs */
+    :where(.dark) .focus\:bg-white:focus {
+        background-color: #0f172a;
+    }
+
+    :where(.dark) input::placeholder,
+    :where(.dark) textarea::placeholder {
+        color: #64748b;
+    }
+
+    /* Mobile sticky action bar */
+    :where(.dark) .mobile-sticky-actions {
+        background: rgba(15, 23, 42, 0.96);
+        border-top-color: #334155;
+    }
+
+    /* ApexCharts */
+    :where(.dark) .apexcharts-text,
+    :where(.dark) .apexcharts-legend-text,
+    :where(.dark) .apexcharts-xaxis-label,
+    :where(.dark) .apexcharts-yaxis-label,
+    :where(.dark) .apexcharts-datalabel,
+    :where(.dark) .apexcharts-datalabel-label,
+    :where(.dark) .apexcharts-datalabel-value {
+        fill: #cbd5e1 !important;
+        color: #cbd5e1 !important;
+    }
+
+    :where(.dark) .apexcharts-gridline {
+        stroke: #1e293b;
+    }
+
+    :where(.dark) .apexcharts-tooltip.apexcharts-theme-light {
+        background: #0f172a !important;
+        border-color: #334155 !important;
+        color: #e2e8f0 !important;
+    }
+
+    :where(.dark) .apexcharts-tooltip-title {
+        background: #1e293b !important;
+        border-color: #334155 !important;
+    }
+
+    :where(.dark) .apexcharts-xaxistooltip,
+    :where(.dark) .apexcharts-yaxistooltip {
+        background: #0f172a;
+        border-color: #334155;
+        color: #e2e8f0;
+    }
+
+    :where(.dark) .apexcharts-menu {
+        background: #0f172a;
+        border-color: #334155;
+        color: #e2e8f0;
     }
 }
 

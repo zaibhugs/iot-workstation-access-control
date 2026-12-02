@@ -282,6 +282,9 @@
     {{-- Links --}}
     <div class="space-y-1 p-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
 
+        {{-- Light / dark mode --}}
+        <x-theme-toggle />
+
         {{-- Install app --}}
         <button
             type="button"

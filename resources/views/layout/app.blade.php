@@ -74,6 +74,33 @@
     </title>
 
 
+    {{-- Apply the saved theme before the page paints to avoid a light flash. --}}
+    <script>
+        (function () {
+            try {
+                var theme = localStorage.getItem('olh-theme');
+
+                if (theme !== 'dark' && theme !== 'light') {
+                    theme = 'light';
+                }
+
+                document.documentElement.classList.toggle('dark', theme === 'dark');
+                document.documentElement.dataset.theme = theme;
+
+                if (theme === 'dark') {
+                    var themeColor = document.querySelector('meta[name="theme-color"]');
+
+                    if (themeColor) {
+                        themeColor.setAttribute('content', '#020617');
+                    }
+                }
+            } catch (error) {
+                // Keep the light default if storage is unavailable.
+            }
+        })();
+    </script>
+
+
     @vite([
         'resources/css/app.css',
         'resources/js/app.js'
@@ -285,6 +312,14 @@
                                         Manage Account
 
                                     </a>
+
+                                </li>
+
+
+                                {{-- Light / dark mode --}}
+                                <li>
+
+                                    <x-theme-toggle />
 
                                 </li>
 
