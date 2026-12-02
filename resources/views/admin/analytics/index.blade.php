@@ -201,7 +201,7 @@
         </div>
         <div class="p-6">
             <div id="peak-hours-chart" class="min-h-80">
-                <div class="skeleton h-80 w-full rounded-xl" aria-hidden="true"></div>
+
             </div>
         </div>
     </div>
@@ -232,7 +232,7 @@
 
             <div class="p-6">
                 <div id="top-students-chart" class="min-h-80">
-                    <div class="skeleton h-80 w-full rounded-xl" aria-hidden="true"></div>
+    
                 </div>
                 <div class="mt-4 flex justify-end border-t border-slate-100 pt-4">
                     <a href="{{ route('reports.index', array_merge($reportRange, ['tab' => 'students', 'step' => 4])) }}" class="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-100">
@@ -283,7 +283,7 @@
             </div>
             <div class="p-6">
                 <div id="top-courses-chart" class="min-h-80">
-                    <div class="skeleton h-80 w-full rounded-xl" aria-hidden="true"></div>
+    
                 </div>
                 <div class="mt-4 flex justify-end border-t border-slate-100 pt-4">
                     <a href="{{ route('reports.index', array_merge($reportRange, ['tab' => 'access', 'step' => 4, 'event' => 'time_in', 'result' => 'allowed'])) }}" class="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-100">
@@ -303,7 +303,7 @@
             </div>
             <div class="p-6">
                 <div id="top-workstations-chart" class="min-h-80">
-                    <div class="skeleton h-80 w-full rounded-xl" aria-hidden="true"></div>
+    
                 </div>
                 <div class="mt-4 flex justify-end border-t border-slate-100 pt-4">
                     <a href="{{ route('reports.index', array_merge($reportRange, ['tab' => 'access', 'step' => 4, 'event' => 'time_in', 'result' => 'allowed'])) }}" class="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-100">
@@ -323,7 +323,7 @@
             </div>
             <div class="p-6">
                 <div id="top-app-chart" class="min-h-80">
-                    <div class="skeleton h-80 w-full rounded-xl" aria-hidden="true"></div>
+    
                 </div>
                 <div class="mt-4 flex justify-end border-t border-slate-100 pt-4">
                     <a href="{{ route('monitoring', ['tab' => 'apps']) }}" class="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-100">
