@@ -65,6 +65,7 @@ Route::middleware('auth')->group(function () {
     // Device Management
 
     Route::get('/dashboard/active-sessions', [AdminController::class, 'activeSessions'])->name('dashboard.active-sessions');
+    Route::post('/dashboard/sessions/bulk-force-end', [AdminController::class, 'bulkForceEndSession'])->name('dashboard.session.bulk-force-end');
     Route::post('/dashboard/sessions/{sessionId}/force-end', [AdminController::class, 'forceEndSession'])->name('dashboard.session.force-end');
 
     Route::get('/devices', [DeviceController::class, 'index'])->name('device');

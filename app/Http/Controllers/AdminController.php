@@ -316,6 +316,49 @@ class AdminController extends Controller
         ]);
     }
 
+    /**
+     * Close several live sessions in one staff action. Unknown or already
+     * closed ids are reported as skipped so the caller can refresh its list.
+     */
+    public function bulkForceEndSession(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'session_ids' => 'required|array|min:1|max:100',
+            'session_ids.*' => 'required|string|max:255',
+        ]);
+
+        $sessionIds = array_values(array_unique($validated['session_ids']));
+
+        $openIds = $this->sessions->openSessionsQuery()
+            ->whereIn('pc_access_logs.session_id', $sessionIds)
+            ->pluck('pc_access_logs.session_id')
+            ->all();
+
+        $closed = 0;
+
+        foreach ($openIds as $sessionId) {
+            if ($this->sessions->closeSession(
+                $sessionId,
+                now(),
+                'Force-ended by staff',
+                SessionService::ENDED_BY_ADMIN
+            )) {
+                $closed++;
+            }
+        }
+
+        $skipped = count($sessionIds) - count($openIds);
+
+        return response()->json([
+            'success' => true,
+            'closed' => $closed,
+            'skipped' => $skipped,
+            'message' => $closed === 1
+                ? '1 session ended.'
+                : $closed.' sessions ended.',
+        ]);
+    }
+
     private function formatSession($session): array
     {
         $startedAt = Carbon::parse($session->started_at);

@@ -359,6 +359,89 @@
 
             </div>
 
+
+            <label
+                class="inline-flex cursor-pointer items-center gap-2 self-start rounded-full border border-gray-200 bg-white px-2.5 py-1 text-xs font-semibold text-gray-600 shadow-sm transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 sm:self-auto"
+                title="Select all live sessions"
+            >
+                <input
+                    id="live-select-all"
+                    type="checkbox"
+                    class="h-4 w-4 cursor-pointer rounded border-gray-300 bg-gray-100 text-blue-600 focus:ring-2 focus:ring-blue-500"
+                >
+
+                Select all
+            </label>
+
+        </div>
+
+
+        {{-- Bulk actions for the live sessions --}}
+        <div
+            id="live-bulk-actions-bar"
+            class="mx-6 mb-4 hidden rounded-2xl border border-blue-200 bg-blue-50/60 p-3 shadow-sm sm:p-4"
+        >
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+
+                <div class="flex items-center gap-2">
+                    <span
+                        class="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-blue-600 px-2 text-xs font-bold text-white"
+                        id="live-selected-count"
+                    >0</span>
+                    <span class="text-sm font-semibold text-slate-800">
+                        session(s) selected
+                    </span>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+
+                    <button
+                        type="button"
+                        id="live-bulk-force-end-btn"
+                        class="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-red-700 focus:outline-none focus:ring-4 focus:ring-red-200"
+                    >
+                        <x-icon name="logout" class="h-4 w-4" />
+                        Force End
+                    </button>
+
+                    <button
+                        type="button"
+                        id="live-bulk-lock-btn"
+                        class="inline-flex items-center gap-2 rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-amber-600 focus:outline-none focus:ring-4 focus:ring-amber-200"
+                    >
+                        <x-icon name="lock" class="h-4 w-4" />
+                        Remote Lock
+                    </button>
+
+                    <button
+                        type="button"
+                        id="live-bulk-unlock-btn"
+                        class="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-emerald-700 focus:outline-none focus:ring-4 focus:ring-emerald-200"
+                    >
+                        <x-icon name="lock-open" class="h-4 w-4" />
+                        Remote Unlock
+                    </button>
+
+                    <button
+                        type="button"
+                        id="live-bulk-announce-btn"
+                        class="inline-flex items-center gap-2 rounded-lg bg-sky-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-sky-700 focus:outline-none focus:ring-4 focus:ring-sky-200"
+                    >
+                        <x-icon name="megaphone-a" class="h-4 w-4" />
+                        Announce
+                    </button>
+
+                    <button
+                        type="button"
+                        id="live-bulk-clear-btn"
+                        class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-4 focus:ring-gray-200"
+                    >
+                        Clear
+                    </button>
+
+                </div>
+
+            </div>
         </div>
 
 
@@ -377,6 +460,15 @@
                     >
 
                         <div class="flex items-center gap-3">
+
+                            <input
+                                type="checkbox"
+                                class="live-session-select h-4 w-4 shrink-0 cursor-pointer rounded border-gray-300 bg-gray-100 text-blue-600 focus:ring-2 focus:ring-blue-500"
+                                value="{{ $session['session_id'] }}"
+                                data-device-id="{{ $session['device_id'] }}"
+                                data-device-name="{{ $session['device_name'] }}"
+                                aria-label="Select session for {{ $session['student_name'] }} on {{ $session['device_name'] }}"
+                            >
 
                             <div
                                 class="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700"
@@ -1290,8 +1382,48 @@ document.addEventListener('DOMContentLoaded', function () {
     const forceEndBase =
         '{{ url('/dashboard/sessions') }}';
 
+    const bulkForceEndUrl =
+        '{{ route('dashboard.session.bulk-force-end') }}';
+
+    const bulkLockUrl =
+        '{{ route('device.bulk-lock') }}';
+
+    const bulkUnlockUrl =
+        '{{ route('device.bulk-unlock') }}';
+
+    const bulkAnnounceUrl =
+        '{{ route('device.bulk-announce') }}';
+
     const csrfToken =
         document.querySelector('meta[name="csrf-token"]')?.content || '';
+
+    const selectAllEl =
+        document.getElementById('live-select-all');
+
+    const bulkBarEl =
+        document.getElementById('live-bulk-actions-bar');
+
+    const bulkCountEl =
+        document.getElementById('live-selected-count');
+
+    const bulkForceEndBtn =
+        document.getElementById('live-bulk-force-end-btn');
+
+    const bulkLockBtn =
+        document.getElementById('live-bulk-lock-btn');
+
+    const bulkUnlockBtn =
+        document.getElementById('live-bulk-unlock-btn');
+
+    const bulkAnnounceBtn =
+        document.getElementById('live-bulk-announce-btn');
+
+    const bulkClearBtn =
+        document.getElementById('live-bulk-clear-btn');
+
+    // Ids survive polling; the cards themselves are rebuilt from JSON.
+    const selectedSessionIds =
+        new Set();
 
     // The card template is a JavaScript string, so icons are cloned from the
     // hidden <template> elements above instead of being duplicated by hand.
@@ -1363,6 +1495,423 @@ document.addEventListener('DOMContentLoaded', function () {
                 window.alert('Could not end the session. Please try again.');
 
             });
+
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Bulk selection for live sessions
+    |--------------------------------------------------------------------------
+    */
+
+    function selectedSessionEntries() {
+
+        return Array.from(
+            listEl.querySelectorAll('.live-session-select')
+        )
+
+            .filter(function (checkbox) {
+
+                const id =
+                    String(checkbox.value || '');
+
+
+                return selectedSessionIds.has(id)
+                    && !checkbox.closest('.live-card-leave');
+
+            })
+
+            .map(function (checkbox) {
+
+                return {
+                    sessionId: String(checkbox.value || ''),
+                    deviceId: checkbox.dataset.deviceId || '',
+                    deviceName: checkbox.dataset.deviceName || 'Workstation'
+                };
+
+            });
+
+    }
+
+
+    function selectedDeviceIds() {
+
+        const ids =
+            selectedSessionEntries()
+                .map(function (entry) {
+                    return Number(entry.deviceId);
+                })
+                .filter(function (id) {
+                    return Number.isInteger(id) && id > 0;
+                });
+
+
+        return Array.from(new Set(ids));
+
+    }
+
+
+    function selectedDeviceLabel() {
+
+        const ids =
+            selectedDeviceIds();
+
+
+        if (ids.length === 1) {
+
+            const match =
+                selectedSessionEntries()
+                    .find(function (entry) {
+                        return Number(entry.deviceId) === ids[0];
+                    });
+
+
+            return match?.deviceName || 'this PC';
+
+        }
+
+
+        return ids.length + ' selected workstations';
+
+    }
+
+
+    function updateBulkUi() {
+
+        const count =
+            selectedSessionIds.size;
+
+
+        if (bulkCountEl) {
+
+            bulkCountEl.textContent =
+                String(count);
+
+        }
+
+
+        if (bulkBarEl) {
+
+            bulkBarEl.classList.toggle(
+                'hidden',
+                count === 0
+            );
+
+        }
+
+
+        if (selectAllEl) {
+
+            const checks =
+                Array.from(
+                    listEl.querySelectorAll(
+                        '.live-card:not(.live-card-leave) .live-session-select'
+                    )
+                );
+
+
+            const selectedVisible =
+                checks.filter(function (checkbox) {
+                    return selectedSessionIds.has(
+                        String(checkbox.value || '')
+                    );
+                }).length;
+
+
+            selectAllEl.checked =
+                checks.length > 0
+                && selectedVisible === checks.length;
+
+
+            selectAllEl.indeterminate =
+                selectedVisible > 0
+                && selectedVisible < checks.length;
+
+        }
+
+    }
+
+
+    function clearSessionSelection() {
+
+        selectedSessionIds.clear();
+
+
+        listEl.querySelectorAll(
+            '.live-session-select'
+        ).forEach(function (checkbox) {
+
+            checkbox.checked = false;
+
+        });
+
+
+        if (selectAllEl) {
+
+            selectAllEl.checked = false;
+            selectAllEl.indeterminate = false;
+
+        }
+
+
+        updateBulkUi();
+
+    }
+
+
+    function bulkForceEndSessions() {
+
+        const ids =
+            Array.from(selectedSessionIds);
+
+
+        if (ids.length === 0) {
+            return;
+        }
+
+
+        if (!window.confirm(
+            'End ' + ids.length
+            + ' selected session(s)? The students will be signed out.'
+        )) {
+            return;
+        }
+
+
+        fetch(
+            bulkForceEndUrl,
+            {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken
+                },
+                body: JSON.stringify({
+                    session_ids: ids
+                })
+            }
+        )
+
+            .then(async function (response) {
+
+                let data = {};
+
+
+                try {
+
+                    data = await response.json();
+
+                } catch (error) {
+
+                    data = {};
+
+                }
+
+
+                if (!response.ok || data.success === false) {
+
+                    throw new Error(
+                        data.message || 'bulk force-end failed'
+                    );
+
+                }
+
+
+                return data;
+
+            })
+
+            .then(function () {
+
+                clearSessionSelection();
+                sync();
+
+            })
+
+            .catch(function () {
+
+                window.alert(
+                    'Could not end the selected sessions. Please try again.'
+                );
+
+            });
+
+    }
+
+
+    if (selectAllEl) {
+
+        selectAllEl.addEventListener('change', function () {
+
+            listEl.querySelectorAll(
+                '.live-card:not(.live-card-leave) .live-session-select'
+            ).forEach(function (checkbox) {
+
+                const id =
+                    String(checkbox.value || '');
+
+
+                checkbox.checked =
+                    selectAllEl.checked;
+
+
+                if (selectAllEl.checked) {
+
+                    if (id) {
+                        selectedSessionIds.add(id);
+                    }
+
+                } else {
+
+                    selectedSessionIds.delete(id);
+
+                }
+
+            });
+
+
+            updateBulkUi();
+
+        });
+
+    }
+
+
+    listEl.addEventListener('change', function (event) {
+
+        const checkbox =
+            event.target.closest('.live-session-select');
+
+
+        if (!checkbox) {
+            return;
+        }
+
+
+        const id =
+            String(checkbox.value || '');
+
+
+        if (!id) {
+            return;
+        }
+
+
+        if (checkbox.checked) {
+
+            selectedSessionIds.add(id);
+
+        } else {
+
+            selectedSessionIds.delete(id);
+
+        }
+
+
+        updateBulkUi();
+
+    });
+
+
+    if (bulkClearBtn) {
+
+        bulkClearBtn.addEventListener(
+            'click',
+            clearSessionSelection
+        );
+
+    }
+
+
+    if (bulkForceEndBtn) {
+
+        bulkForceEndBtn.addEventListener(
+            'click',
+            bulkForceEndSessions
+        );
+
+    }
+
+
+    if (bulkLockBtn) {
+
+        bulkLockBtn.addEventListener('click', function () {
+
+            const deviceIds =
+                selectedDeviceIds();
+
+
+            if (
+                deviceIds.length === 0
+                || typeof openRemoteLockModal !== 'function'
+            ) {
+                return;
+            }
+
+
+            openRemoteLockModal(
+                bulkLockUrl,
+                selectedDeviceLabel(),
+                deviceIds
+            );
+
+        });
+
+    }
+
+
+    if (bulkUnlockBtn) {
+
+        bulkUnlockBtn.addEventListener('click', function () {
+
+            const deviceIds =
+                selectedDeviceIds();
+
+
+            if (
+                deviceIds.length === 0
+                || typeof openRemoteUnlockModal !== 'function'
+            ) {
+                return;
+            }
+
+
+            openRemoteUnlockModal(
+                bulkUnlockUrl,
+                selectedDeviceLabel(),
+                deviceIds
+            );
+
+        });
+
+    }
+
+
+    if (bulkAnnounceBtn) {
+
+        bulkAnnounceBtn.addEventListener('click', function () {
+
+            const deviceIds =
+                selectedDeviceIds();
+
+
+            if (
+                deviceIds.length === 0
+                || typeof openRemoteAnnounceModal !== 'function'
+            ) {
+                return;
+            }
+
+
+            openRemoteAnnounceModal(
+                bulkAnnounceUrl,
+                selectedDeviceLabel(),
+                deviceIds
+            );
+
+        });
 
     }
 
@@ -1679,6 +2228,16 @@ document.addEventListener('DOMContentLoaded', function () {
         card.innerHTML = `
             <div class="flex items-center gap-3">
 
+                <input
+                    type="checkbox"
+                    class="live-session-select h-4 w-4 shrink-0 cursor-pointer rounded border-gray-300 bg-gray-100 text-blue-600 focus:ring-2 focus:ring-blue-500"
+                    value="${escapeAttr(session.session_id)}"
+                    data-device-id="${escapeAttr(session.device_id || '')}"
+                    data-device-name="${escapeAttr(session.device_name || session.workstation_name || 'Workstation')}"
+                    aria-label="Select session for ${escapeAttr(session.student_name || 'student')} on ${escapeAttr(session.device_name || session.workstation_name || 'Workstation')}"
+                    ${selectedSessionIds.has(String(session.session_id)) ? 'checked' : ''}
+                >
+
                 <div
                     class="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700"
                 >
@@ -1906,6 +2465,22 @@ document.addEventListener('DOMContentLoaded', function () {
                     );
 
 
+                selectedSessionIds.forEach(
+                    function (id) {
+
+                        if (!currentIds.has(id)) {
+
+                            selectedSessionIds.delete(id);
+
+                        }
+
+                    }
+                );
+
+
+                updateBulkUi();
+
+
                 if (
                     menuEl &&
                     !menuEl.classList.contains('hidden') &&
@@ -1940,6 +2515,19 @@ document.addEventListener('DOMContentLoaded', function () {
                         card.classList.add(
                             'live-card-leave'
                         );
+
+
+                        const leavingCheck =
+                            card.querySelector(
+                                '.live-session-select'
+                            );
+
+
+                        if (leavingCheck) {
+
+                            leavingCheck.checked = false;
+
+                        }
 
 
                         setTimeout(
@@ -2103,6 +2691,9 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
         }
+
+
+        updateBulkUi();
 
     }
 
