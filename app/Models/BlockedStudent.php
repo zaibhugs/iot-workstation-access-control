@@ -8,7 +8,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class BlockedStudent extends Model
 {
-    public const DEFAULT_REASON = 'Your account is currently blocked from using workstations.';
+    public const DEFAULT_PERMANENT_REASON = 'Your account has been permanently blocked from using workstations.';
+
+    public const DEFAULT_TEMPORARY_REASON = 'Your account is temporarily blocked from using workstations.';
+
+    public const DEFAULT_REASON = self::DEFAULT_PERMANENT_REASON;
 
     protected $fillable = [
         'student_number',
@@ -41,6 +45,24 @@ class BlockedStudent extends Model
                 $q->whereNull('expires_at')
                     ->orWhere('expires_at', '>', now());
             });
+    }
+
+    public function isTemporary(): bool
+    {
+        return $this->expires_at !== null;
+    }
+
+    public function effectiveReason(): string
+    {
+        $reason = trim((string) $this->reason);
+
+        if ($reason !== '') {
+            return $reason;
+        }
+
+        return $this->isTemporary()
+            ? self::DEFAULT_TEMPORARY_REASON
+            : self::DEFAULT_PERMANENT_REASON;
     }
 
     public function isExpired(): bool
@@ -86,14 +108,13 @@ class BlockedStudent extends Model
      */
     public function toClientArray(): array
     {
-        $reason = trim((string) $this->reason);
-
         return [
             'id' => $this->id,
+            'block_type' => $this->isTemporary() ? 'temporary' : 'permanent',
             'student_number' => $this->student_number,
             'rfid_uid' => $this->rfid_uid,
             'student_name' => $this->student_name,
-            'reason' => $reason !== '' ? $reason : self::DEFAULT_REASON,
+            'reason' => $this->effectiveReason(),
             'expires_at' => $this->expires_at?->toIso8601String(),
         ];
     }

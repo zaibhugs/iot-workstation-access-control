@@ -24,6 +24,8 @@ class ClientSettings
     public const ADMIN_PIN_KEY = 'client_admin_pin';
     public const STUDENT_BLOCKING_ENABLED_KEY = 'student_blocking_enabled';
     public const STUDENT_BLOCKING_HINT_KEY = 'student_blocking_hint';
+    public const STUDENT_BLOCKING_PERMANENT_HINT_KEY = 'student_blocking_permanent_hint';
+    public const STUDENT_BLOCKING_TEMPORARY_HINT_KEY = 'student_blocking_temporary_hint';
     public const BLOCKED_PAGE_URL_KEY = 'blocked_page_url';
 
     public const LEGACY_NO_PRESENCE_KEY = 'kiosk_no_presence_timeout_seconds';
@@ -37,7 +39,9 @@ class ClientSettings
     public const DEFAULT_GRACE = 90;
     public const DEFAULT_TASK_MANAGER = false;
     public const DEFAULT_STUDENT_BLOCKING_ENABLED = true;
-    public const DEFAULT_STUDENT_BLOCKING_HINT = 'Your account is currently blocked. Please see a librarian or administrator.';
+    public const DEFAULT_STUDENT_BLOCKING_PERMANENT_HINT = 'Your account has been permanently blocked. Please see a librarian or administrator.';
+    public const DEFAULT_STUDENT_BLOCKING_TEMPORARY_HINT = 'Your account is temporarily blocked. Please wait until your block expires or see an administrator.';
+    public const DEFAULT_STUDENT_BLOCKING_HINT = self::DEFAULT_STUDENT_BLOCKING_PERMANENT_HINT;
 
     public const MIN_NO_PRESENCE = 30;
     public const MAX_NO_PRESENCE = 86400;
@@ -89,7 +93,9 @@ class ClientSettings
             'browser_detection_rules' => $this->browserDetectionRules(),
             // Student blocking rule & active blocked students list for client-side checking.
             'student_blocking_enabled' => $this->studentBlockingEnabled(),
-            'student_blocking_hint' => $this->studentBlockingHint(),
+            'student_blocking_hint' => $this->studentBlockingPermanentHint(),
+            'student_blocking_permanent_hint' => $this->studentBlockingPermanentHint(),
+            'student_blocking_temporary_hint' => $this->studentBlockingTemporaryHint(),
             'blocked_students' => $this->blockedStudents(),
             // Normalized enabled domains blocked on workstations during active sessions.
             'blocked_domains' => $this->blockedDomains(),
@@ -107,11 +113,23 @@ class ClientSettings
         );
     }
 
+    public function studentBlockingPermanentHint(): string
+    {
+        $hint = $this->setting(self::STUDENT_BLOCKING_PERMANENT_HINT_KEY, self::STUDENT_BLOCKING_HINT_KEY);
+
+        return $hint !== '' ? $hint : self::DEFAULT_STUDENT_BLOCKING_PERMANENT_HINT;
+    }
+
+    public function studentBlockingTemporaryHint(): string
+    {
+        $hint = $this->setting(self::STUDENT_BLOCKING_TEMPORARY_HINT_KEY);
+
+        return $hint !== '' ? $hint : self::DEFAULT_STUDENT_BLOCKING_TEMPORARY_HINT;
+    }
+
     public function studentBlockingHint(): string
     {
-        $hint = $this->setting(self::STUDENT_BLOCKING_HINT_KEY);
-
-        return $hint !== '' ? $hint : self::DEFAULT_STUDENT_BLOCKING_HINT;
+        return $this->studentBlockingPermanentHint();
     }
 
     /**
@@ -125,11 +143,19 @@ class ClientSettings
             return [];
         }
 
+        $permanentHint = $this->studentBlockingPermanentHint();
+        $temporaryHint = $this->studentBlockingTemporaryHint();
+
         return BlockedStudent::query()
             ->active()
             ->orderBy('id')
             ->get()
-            ->map(fn (BlockedStudent $student): array => $student->toClientArray())
+            ->map(function (BlockedStudent $student) use ($permanentHint, $temporaryHint): array {
+                $payload = $student->toClientArray();
+                $payload['hint'] = $student->isTemporary() ? $temporaryHint : $permanentHint;
+
+                return $payload;
+            })
             ->all();
     }
 
@@ -226,6 +252,8 @@ class ClientSettings
             self::ADMIN_PIN_KEY,
             self::STUDENT_BLOCKING_ENABLED_KEY,
             self::STUDENT_BLOCKING_HINT_KEY,
+            self::STUDENT_BLOCKING_PERMANENT_HINT_KEY,
+            self::STUDENT_BLOCKING_TEMPORARY_HINT_KEY,
         ];
     }
 
@@ -244,6 +272,8 @@ class ClientSettings
             self::ADMIN_PIN_KEY,
             self::STUDENT_BLOCKING_ENABLED_KEY,
             self::STUDENT_BLOCKING_HINT_KEY,
+            self::STUDENT_BLOCKING_PERMANENT_HINT_KEY,
+            self::STUDENT_BLOCKING_TEMPORARY_HINT_KEY,
             self::LEGACY_NO_PRESENCE_KEY,
             self::LEGACY_WARNING_KEY,
             self::LEGACY_GRACE_KEY,

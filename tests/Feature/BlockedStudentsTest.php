@@ -49,31 +49,88 @@ it('adds, toggles, and deletes a blocked student from settings', function () {
 
     $this->actingAs($admin)
         ->post(route('settings.blocked-students.store'), [
+            'block_type' => 'permanent',
             'student_number' => '2310111-1',
             'rfid_uid' => '04a3b2c1',
             'student_name' => 'Juan Dela Cruz',
             'reason' => 'Unreturned lab headset',
+            'expires_at' => now()->addDays(3)->toDateTimeString(),
         ])
-        ->assertRedirect(route('settings.index', ['tab' => 'blocked-students']).'#blocked-students');
+        ->assertRedirect(route('settings.index', [
+            'tab' => 'blocked-students',
+            'block_subtab' => 'permanent',
+        ]).'#blocked-students');
 
     $blocked = BlockedStudent::firstOrFail();
     expect($blocked->rfid_uid)->toBe('04A3B2C1')
         ->and($blocked->is_active)->toBeTrue()
+        ->and($blocked->expires_at)->toBeNull()
         ->and($blocked->blocked_by)->toBe($admin->id);
 
     $this->actingAs($admin)
         ->put(route('settings.blocked-students.update', $blocked), [
             'toggle_only' => '1',
+            'block_subtab' => 'permanent',
         ])
-        ->assertRedirect(route('settings.index', ['tab' => 'blocked-students']).'#blocked-students');
+        ->assertRedirect(route('settings.index', [
+            'tab' => 'blocked-students',
+            'block_subtab' => 'permanent',
+        ]).'#blocked-students');
 
     expect($blocked->fresh()->is_active)->toBeFalse();
 
     $this->actingAs($admin)
-        ->delete(route('settings.blocked-students.destroy', $blocked))
-        ->assertRedirect(route('settings.index', ['tab' => 'blocked-students']).'#blocked-students');
+        ->delete(route('settings.blocked-students.destroy', [
+            'blockedStudent' => $blocked,
+            'block_subtab' => 'permanent',
+        ]))
+        ->assertRedirect(route('settings.index', [
+            'tab' => 'blocked-students',
+            'block_subtab' => 'permanent',
+        ]).'#blocked-students');
 
     expect(BlockedStudent::count())->toBe(0);
+});
+
+it('requires an expiration date for temporary blocks and separates permanent vs temporary submenus', function () {
+    $admin = blockedStudentAdmin();
+
+    $this->actingAs($admin)
+        ->post(route('settings.blocked-students.store'), [
+            'block_type' => 'temporary',
+            'student_number' => '2026-9999',
+        ])
+        ->assertSessionHasErrors('expires_at');
+
+    $this->actingAs($admin)
+        ->post(route('settings.blocked-students.store'), [
+            'block_type' => 'temporary',
+            'student_number' => '2026-9999',
+            'student_name' => 'Temp Student',
+            'expires_at' => now()->addDay()->toDateTimeString(),
+        ])
+        ->assertRedirect(route('settings.index', [
+            'tab' => 'blocked-students',
+            'block_subtab' => 'temporary',
+        ]).'#blocked-students');
+
+    BlockedStudent::create([
+        'student_number' => '2026-1111',
+        'student_name' => 'Perm Student',
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('settings.index', ['tab' => 'blocked-students', 'block_subtab' => 'permanent']))
+        ->assertOk()
+        ->assertSee('Perm Student')
+        ->assertDontSee('Temp Student');
+
+    $this->actingAs($admin)
+        ->get(route('settings.index', ['tab' => 'blocked-students', 'block_subtab' => 'temporary']))
+        ->assertOk()
+        ->assertSee('Temp Student')
+        ->assertDontSee('Perm Student');
 });
 
 it('sends active blocked students to the client in device config and access endpoint', function () {
@@ -146,11 +203,68 @@ it('denies blocked students during access scan and logs the denial', function ()
         ->assertJson([
             'allowed' => false,
             'code' => AccessController::CODE_STUDENT_BLOCKED,
+            'block_type' => 'permanent',
             'reason' => 'Library clearance hold',
-            'hint' => ClientSettings::DEFAULT_STUDENT_BLOCKING_HINT,
+            'hint' => ClientSettings::DEFAULT_STUDENT_BLOCKING_PERMANENT_HINT,
         ]);
 
     $log = PcAccessLogs::where('event_type', 'denied')->firstOrFail();
     expect($log->student_external_id)->toBe('2310111-1')
         ->and($log->reason)->toBe('Library clearance hold');
+});
+
+it('returns distinct client messages for permanent and temporary blocked students', function () {
+    sessionTestDevice();
+
+    BlockedStudent::create([
+        'student_number' => '2310111-1',
+        'rfid_uid' => '04A3B2C1',
+        'is_active' => true,
+    ]);
+
+    BlockedStudent::create([
+        'student_number' => '2310222-2',
+        'rfid_uid' => '04A3B2C2',
+        'is_active' => true,
+        'expires_at' => now()->addHours(2),
+    ]);
+
+    $configResponse = $this->withHeader('X-Device-Token', 'test-token')
+        ->getJson('/api/device/config')
+        ->assertOk();
+
+    $blockedList = $configResponse->json('config.blocked_students');
+    expect($blockedList)->toHaveCount(2)
+        ->and($blockedList[0]['block_type'])->toBe('permanent')
+        ->and($blockedList[0]['reason'])->toBe(BlockedStudent::DEFAULT_PERMANENT_REASON)
+        ->and($blockedList[0]['hint'])->toBe(ClientSettings::DEFAULT_STUDENT_BLOCKING_PERMANENT_HINT)
+        ->and($blockedList[1]['block_type'])->toBe('temporary')
+        ->and($blockedList[1]['reason'])->toBe(BlockedStudent::DEFAULT_TEMPORARY_REASON)
+        ->and($blockedList[1]['hint'])->toBe(ClientSettings::DEFAULT_STUDENT_BLOCKING_TEMPORARY_HINT);
+
+    Http::fake([
+        '*' => Http::response([
+            'StudentNo' => '2310222-2',
+            'LastName' => 'SANTOS',
+            'FirstName' => 'Maria',
+            'MiddleName' => '',
+            'Sex' => 'F',
+            'Course' => 'BSCS',
+            'CardNo' => '04A3B2C2',
+        ], 200),
+    ]);
+
+    $this->withHeader('X-Device-Token', 'test-token')
+        ->postJson('/api/access/scan', [
+            'rfid_uid' => '04A3B2C2',
+            'pc_port' => 1,
+        ])
+        ->assertOk()
+        ->assertJson([
+            'allowed' => false,
+            'code' => AccessController::CODE_STUDENT_BLOCKED,
+            'block_type' => 'temporary',
+            'reason' => BlockedStudent::DEFAULT_TEMPORARY_REASON,
+            'hint' => ClientSettings::DEFAULT_STUDENT_BLOCKING_TEMPORARY_HINT,
+        ]);
 });

@@ -110,7 +110,10 @@ class AccessController extends Controller
 
         $blockedStudent = $this->findBlockedStudent($student['studentNumber'] ?? null, $cardId);
         if ($blockedStudent !== null) {
-            $blockReason = trim((string) $blockedStudent->reason) ?: BlockedStudent::DEFAULT_REASON;
+            $blockReason = $blockedStudent->effectiveReason();
+            $blockHint = $blockedStudent->isTemporary()
+                ? $this->clientSettings->studentBlockingTemporaryHint()
+                : $this->clientSettings->studentBlockingPermanentHint();
 
             $this->writeLog([
                 'occurred_at' => $occurredAt,
@@ -126,7 +129,8 @@ class AccessController extends Controller
                 'allowed' => false,
                 'reason' => $blockReason,
                 'code' => self::CODE_STUDENT_BLOCKED,
-                'hint' => $this->clientSettings->studentBlockingHint(),
+                'block_type' => $blockedStudent->isTemporary() ? 'temporary' : 'permanent',
+                'hint' => $blockHint,
             ], Response::HTTP_OK);
         }
 
@@ -474,7 +478,9 @@ class AccessController extends Controller
         return response()->json([
             'success' => true,
             'enabled' => $this->clientSettings->studentBlockingEnabled(),
-            'hint' => $this->clientSettings->studentBlockingHint(),
+            'hint' => $this->clientSettings->studentBlockingPermanentHint(),
+            'permanent_hint' => $this->clientSettings->studentBlockingPermanentHint(),
+            'temporary_hint' => $this->clientSettings->studentBlockingTemporaryHint(),
             'blocked_students' => $this->clientSettings->blockedStudents(),
             'fetched_at' => now()->toIso8601String(),
         ], Response::HTTP_OK);

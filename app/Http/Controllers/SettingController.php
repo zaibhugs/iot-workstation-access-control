@@ -68,10 +68,21 @@ class SettingController extends Controller
             ->get();
 
         $studentBlockingEnabled = $client['student_blocking_enabled'];
-        $studentBlockingHint = $client['student_blocking_hint'];
+        $studentBlockingPermanentHint = $client['student_blocking_permanent_hint'];
+        $studentBlockingTemporaryHint = $client['student_blocking_temporary_hint'];
 
         $blockedSearch = trim((string) $request->query('blocked_search', ''));
+        $blockSubtab = (string) ($request->query('block_subtab') ?: session('block_subtab') ?: 'permanent');
+        if (! in_array($blockSubtab, ['permanent', 'temporary'], true)) {
+            $blockSubtab = 'permanent';
+        }
+
+        $permanentBlockedCount = BlockedStudent::query()->whereNull('expires_at')->count();
+        $temporaryBlockedCount = BlockedStudent::query()->whereNotNull('expires_at')->count();
+
         $blockedStudents = BlockedStudent::query()
+            ->when($blockSubtab === 'permanent', fn ($query) => $query->whereNull('expires_at'))
+            ->when($blockSubtab === 'temporary', fn ($query) => $query->whereNotNull('expires_at'))
             ->when($blockedSearch !== '', function ($query) use ($blockedSearch): void {
                 $like = '%'.$blockedSearch.'%';
                 $query->where(function ($q) use ($like): void {
@@ -85,6 +96,7 @@ class SettingController extends Controller
             ->paginate(5, ['*'], 'blocked_page')
             ->appends([
                 'tab' => 'blocked-students',
+                'block_subtab' => $blockSubtab,
                 'blocked_search' => $blockedSearch !== '' ? $blockedSearch : null,
             ]);
 
@@ -113,9 +125,13 @@ class SettingController extends Controller
                 'studentMaxConcurrentSessions',
                 'browserRules',
                 'studentBlockingEnabled',
-                'studentBlockingHint',
+                'studentBlockingPermanentHint',
+                'studentBlockingTemporaryHint',
                 'blockedStudents',
                 'blockedSearch',
+                'blockSubtab',
+                'permanentBlockedCount',
+                'temporaryBlockedCount',
                 'blockedDomains',
                 'blockedPageUrl',
                 'blockedPageTitle',
@@ -253,7 +269,13 @@ class SettingController extends Controller
                 'boolean',
             ];
 
-            $rules['student_blocking_hint'] = [
+            $rules['student_blocking_permanent_hint'] = [
+                'nullable',
+                'string',
+                'max:255',
+            ];
+
+            $rules['student_blocking_temporary_hint'] = [
                 'nullable',
                 'string',
                 'max:255',
@@ -334,7 +356,8 @@ class SettingController extends Controller
             $values[ClientSettings::STUDENT_BLOCKING_ENABLED_KEY] =
                 $request->boolean('student_blocking_enabled') ? '1' : '0';
 
-            $values[ClientSettings::STUDENT_BLOCKING_HINT_KEY] = trim((string) $request->input('student_blocking_hint', ''));
+            $values[ClientSettings::STUDENT_BLOCKING_PERMANENT_HINT_KEY] = trim((string) $request->input('student_blocking_permanent_hint', ''));
+            $values[ClientSettings::STUDENT_BLOCKING_TEMPORARY_HINT_KEY] = trim((string) $request->input('student_blocking_temporary_hint', ''));
         }
 
         DB::transaction(function () use ($values) {

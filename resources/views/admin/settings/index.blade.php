@@ -38,13 +38,13 @@
     }
 
     $requestedTab = (string) (request('tab') ?: old('section') ?: session('active_tab'));
-    if ($requestedTab === '' && $errors->hasAny(['student_number', 'rfid_uid', 'expires_at', 'student_blocking_hint'])) {
+    if ($requestedTab === '' && $errors->hasAny(['student_number', 'rfid_uid', 'expires_at', 'student_blocking_permanent_hint', 'student_blocking_temporary_hint'])) {
         $requestedTab = 'blocked-students';
     }
     $hasExplicitTab = request()->filled('tab')
         || old('section') !== null
         || session('active_tab') !== null
-        || $errors->hasAny(['student_number', 'rfid_uid', 'expires_at', 'student_blocking_hint']);
+        || $errors->hasAny(['student_number', 'rfid_uid', 'expires_at', 'student_blocking_permanent_hint', 'student_blocking_temporary_hint']);
     if (array_key_exists($requestedTab, $categories)) {
         $activeTab = array_key_first($categories[$requestedTab]['children']);
     } elseif (in_array($requestedTab, $leafKeys, true)) {
@@ -1364,20 +1364,38 @@
                     >
                 </label>
 
-                <div>
-                    <label for="student_blocking_hint" class="mb-1.5 block text-xs font-semibold text-gray-600">Default denial hint shown on client</label>
-                    <input
-                        id="student_blocking_hint"
-                        name="student_blocking_hint"
-                        type="text"
-                        maxlength="255"
-                        value="{{ old('student_blocking_hint', $studentBlockingHint) }}"
-                        placeholder="Your account is currently blocked. Please see a librarian or administrator."
-                        class="block w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
-                    >
-                    @error('student_blocking_hint')
-                        <p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
-                    @enderror
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="student_blocking_permanent_hint" class="mb-1.5 block text-xs font-semibold text-gray-600">Permanent block message (client)</label>
+                        <input
+                            id="student_blocking_permanent_hint"
+                            name="student_blocking_permanent_hint"
+                            type="text"
+                            maxlength="255"
+                            value="{{ old('student_blocking_permanent_hint', $studentBlockingPermanentHint) }}"
+                            placeholder="{{ \App\Services\ClientSettings::DEFAULT_STUDENT_BLOCKING_PERMANENT_HINT }}"
+                            class="block w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
+                        >
+                        @error('student_blocking_permanent_hint')
+                            <p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="student_blocking_temporary_hint" class="mb-1.5 block text-xs font-semibold text-gray-600">Temporary block message (client)</label>
+                        <input
+                            id="student_blocking_temporary_hint"
+                            name="student_blocking_temporary_hint"
+                            type="text"
+                            maxlength="255"
+                            value="{{ old('student_blocking_temporary_hint', $studentBlockingTemporaryHint) }}"
+                            placeholder="{{ \App\Services\ClientSettings::DEFAULT_STUDENT_BLOCKING_TEMPORARY_HINT }}"
+                            class="block w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
+                        >
+                        @error('student_blocking_temporary_hint')
+                            <p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
                 </div>
 
                 <div class="flex justify-end pt-1">
@@ -1392,9 +1410,45 @@
             </div>
         </form>
 
+        {{-- Submenu: Permanent vs Temporary --}}
+        <div class="border-t border-gray-100 bg-gray-50/40 px-6 py-4 sm:px-9">
+            @php
+                $activeBlockSubtab = old('block_type', $blockSubtab ?? 'permanent');
+                if (! in_array($activeBlockSubtab, ['permanent', 'temporary'], true)) {
+                    $activeBlockSubtab = 'permanent';
+                }
+            @endphp
+            <div class="inline-flex rounded-xl border border-gray-200 bg-white p-1 shadow-sm" role="tablist" aria-label="Blocked student duration">
+                <a
+                    href="{{ route('settings.index', ['tab' => 'blocked-students', 'block_subtab' => 'permanent']) }}#blocked-students"
+                    role="tab"
+                    aria-selected="{{ $activeBlockSubtab === 'permanent' ? 'true' : 'false' }}"
+                    class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition {{ $activeBlockSubtab === 'permanent' ? 'bg-blue-600 text-white shadow-sm' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}"
+                >
+                    <span>Permanent</span>
+                    <span class="rounded-full px-1.5 py-0.5 text-[10px] {{ $activeBlockSubtab === 'permanent' ? 'bg-blue-500/70 text-white' : 'bg-gray-100 text-gray-600' }}">
+                        {{ $permanentBlockedCount ?? 0 }}
+                    </span>
+                </a>
+                <a
+                    href="{{ route('settings.index', ['tab' => 'blocked-students', 'block_subtab' => 'temporary']) }}#blocked-students"
+                    role="tab"
+                    aria-selected="{{ $activeBlockSubtab === 'temporary' ? 'true' : 'false' }}"
+                    class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition {{ $activeBlockSubtab === 'temporary' ? 'bg-blue-600 text-white shadow-sm' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}"
+                >
+                    <span>Temporary</span>
+                    <span class="rounded-full px-1.5 py-0.5 text-[10px] {{ $activeBlockSubtab === 'temporary' ? 'bg-blue-500/70 text-white' : 'bg-gray-100 text-gray-600' }}">
+                        {{ $temporaryBlockedCount ?? 0 }}
+                    </span>
+                </a>
+            </div>
+        </div>
+
         {{-- Add Blocked Student --}}
         <div class="border-t border-gray-100 px-6 py-6 sm:px-9">
-            <h3 class="mb-4 text-sm font-semibold text-gray-900">Add blocked student</h3>
+            <h3 class="mb-4 text-sm font-semibold text-gray-900">
+                {{ $activeBlockSubtab === 'temporary' ? 'Add temporary blocked student' : 'Add permanent blocked student' }}
+            </h3>
 
             <form
                 method="POST"
@@ -1403,8 +1457,10 @@
             >
                 @csrf
                 <input type="hidden" name="section" value="blocked-students">
+                <input type="hidden" name="block_type" value="{{ $activeBlockSubtab }}">
+                <input type="hidden" name="block_subtab" value="{{ $activeBlockSubtab }}">
 
-                <div class="sm:col-span-3">
+                <div class="{{ $activeBlockSubtab === 'temporary' ? 'sm:col-span-3' : 'sm:col-span-4' }}">
                     <label for="block_student_number" class="mb-1.5 block text-xs font-semibold text-gray-600">Student Number</label>
                     <input
                         id="block_student_number"
@@ -1416,7 +1472,7 @@
                     >
                 </div>
 
-                <div class="sm:col-span-3">
+                <div class="{{ $activeBlockSubtab === 'temporary' ? 'sm:col-span-3' : 'sm:col-span-4' }}">
                     <label for="block_rfid_uid" class="mb-1.5 block text-xs font-semibold text-gray-600">RFID Card UID</label>
                     <input
                         id="block_rfid_uid"
@@ -1424,12 +1480,11 @@
                         type="text"
                         maxlength="100"
                         value="{{ old('rfid_uid') }}"
-
                         class="block w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 font-mono text-sm uppercase text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50"
                     >
                 </div>
 
-                <div class="sm:col-span-3">
+                <div class="{{ $activeBlockSubtab === 'temporary' ? 'sm:col-span-3' : 'sm:col-span-4' }}">
                     <label for="block_student_name" class="mb-1.5 block text-xs font-semibold text-gray-600">Student Name </label>
                     <input
                         id="block_student_name"
@@ -1441,16 +1496,19 @@
                     >
                 </div>
 
-                <div class="sm:col-span-3">
-                    <label for="block_expires_at" class="mb-1.5 block text-xs font-semibold text-gray-600">Expires At (optional)</label>
-                    <input
-                        id="block_expires_at"
-                        name="expires_at"
-                        type="datetime-local"
-                        value="{{ old('expires_at') }}"
-                        class="block w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50"
-                    >
-                </div>
+                @if ($activeBlockSubtab === 'temporary')
+                    <div class="sm:col-span-3">
+                        <label for="block_expires_at" class="mb-1.5 block text-xs font-semibold text-gray-600">Expires At <span class="text-red-500">*</span></label>
+                        <input
+                            id="block_expires_at"
+                            name="expires_at"
+                            type="datetime-local"
+                            value="{{ old('expires_at') }}"
+                            required
+                            class="block w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50"
+                        >
+                    </div>
+                @endif
 
                 <div class="sm:col-span-3">
                     <label for="block_reason" class="mb-1.5 block text-xs font-semibold text-gray-600">Reason</label>
@@ -1483,7 +1541,11 @@
                 @endif
 
                 <p class="text-xs leading-5 text-gray-400 sm:col-span-12">
-                    Provide a Student Number, an RFID Card UID, or both. Leave Expiry blank for an indefinite block.
+                    @if ($activeBlockSubtab === 'temporary')
+                        Provide a Student Number, an RFID Card UID, or both, along with when the temporary block expires.
+                    @else
+                        Provide a Student Number, an RFID Card UID, or both. Permanent blocks stay active until manually unblocked or removed.
+                    @endif
                 </p>
             </form>
         </div>
@@ -1493,8 +1555,8 @@
             <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h3 class="text-sm font-semibold text-gray-900">
-                        Blocked students
-                        <span class="ml-1.5 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">
+                        {{ $activeBlockSubtab === 'temporary' ? 'Temporary blocked student' : 'Permanent blocked student' }}
+                        <span class="ml-10 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-small text-gray-600">
                             {{ $blockedStudents->total() }}
                         </span>
                     </h3>
@@ -1502,6 +1564,7 @@
 
                 <form method="GET" action="{{ route('settings.index') }}" class="flex items-center gap-2">
                     <input type="hidden" name="tab" value="blocked-students">
+                    <input type="hidden" name="block_subtab" value="{{ $activeBlockSubtab }}">
                     <div class="relative">
                         <input
                             type="text"
@@ -1516,7 +1579,7 @@
                         Search
                     </button>
                     @if ($blockedSearch !== '')
-                        <a href="{{ route('settings.index', ['tab' => 'blocked-students']) }}" class="text-xs font-medium text-gray-500 hover:text-gray-700">
+                        <a href="{{ route('settings.index', ['tab' => 'blocked-students', 'block_subtab' => $activeBlockSubtab]) }}#blocked-students" class="text-xs font-medium text-gray-500 hover:text-gray-700">
                             Clear
                         </a>
                     @endif
@@ -1555,7 +1618,7 @@
                             </div>
 
                             <p class="text-xs text-gray-600">
-                                {{ $blocked->reason ?: \App\Models\BlockedStudent::DEFAULT_REASON }}
+                                {{ $blocked->effectiveReason() }}
                             </p>
 
                             <p class="text-[11px] text-gray-400">
@@ -1571,6 +1634,7 @@
                                 @csrf
                                 @method('PUT')
                                 <input type="hidden" name="toggle_only" value="1">
+                                <input type="hidden" name="block_subtab" value="{{ $activeBlockSubtab }}">
                                 <input type="hidden" name="blocked_page" value="{{ $blockedStudents->currentPage() }}">
                                 <input type="hidden" name="blocked_search" value="{{ $blockedSearch }}">
                                 <button type="submit" class="inline-flex items-center rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-50">
@@ -1583,6 +1647,7 @@
                                     ?: ($blocked->student_number ?: $blocked->rfid_uid);
                                 $removeAction = route('settings.blocked-students.destroy', array_filter([
                                     'blockedStudent' => $blocked,
+                                    'block_subtab' => $activeBlockSubtab,
                                     'blocked_page' => $blockedStudents->currentPage(),
                                     'blocked_search' => $blockedSearch !== '' ? $blockedSearch : null,
                                 ], fn ($value) => $value !== null));
@@ -1606,7 +1671,9 @@
                     </div>
                 @empty
                     <div class="rounded-2xl border border-dashed border-gray-200 px-5 py-10 text-center">
-                        <p class="text-sm font-semibold text-gray-700">No blocked students</p>
+                        <p class="text-sm font-semibold text-gray-700">
+                            {{ $activeBlockSubtab === 'temporary' ? 'No temporary blocked students' : 'No permanent blocked students' }}
+                        </p>
                         <p class="mt-1 text-xs text-gray-400">
                             {{ $blockedSearch !== '' ? 'No blocked students matched your search.' : 'Add a student number or RFID card UID above to block workstation access.' }}
                         </p>
