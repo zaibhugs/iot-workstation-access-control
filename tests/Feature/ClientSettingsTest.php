@@ -22,6 +22,9 @@ it('uses the safe defaults when nothing has been saved', function () {
             ['display_name' => 'Edge', 'family' => 'chromium', 'process_names' => ['msedge'], 'is_enabled' => true],
             ['display_name' => 'Chrome', 'family' => 'chromium', 'process_names' => ['chrome'], 'is_enabled' => true],
         ],
+        'student_blocking_enabled' => true,
+        'student_blocking_hint' => 'Your account is currently blocked. Please see a librarian or administrator.',
+        'blocked_students' => [],
         'blocked_domains' => [],
         'blocked_page_url' => url('/blocked'),
     ]);
@@ -68,6 +71,9 @@ it('reads legacy kiosk keys for backward compatibility', function () {
             ['display_name' => 'Edge', 'family' => 'chromium', 'process_names' => ['msedge'], 'is_enabled' => true],
             ['display_name' => 'Chrome', 'family' => 'chromium', 'process_names' => ['chrome'], 'is_enabled' => true],
         ],
+        'student_blocking_enabled' => true,
+        'student_blocking_hint' => 'Your account is currently blocked. Please see a librarian or administrator.',
+        'blocked_students' => [],
         'blocked_domains' => [],
         'blocked_page_url' => url('/blocked'),
     ]);
@@ -110,7 +116,7 @@ it('shows and saves the client behavior settings from the admin page', function 
             'client_shutdown_grace_seconds' => 120,
             'client_disable_task_manager' => '1',
         ])
-        ->assertRedirect(route('settings.index', ['tab' => 'client']));
+        ->assertRedirect(route('settings.index', ['tab' => 'client']) . '#client');
 
     expect(app(ClientSettings::class)->all())->toBe([
         'no_presence_timeout_seconds' => 600,
@@ -122,6 +128,9 @@ it('shows and saves the client behavior settings from the admin page', function 
             ['display_name' => 'Edge', 'family' => 'chromium', 'process_names' => ['msedge'], 'is_enabled' => true],
             ['display_name' => 'Chrome', 'family' => 'chromium', 'process_names' => ['chrome'], 'is_enabled' => true],
         ],
+        'student_blocking_enabled' => true,
+        'student_blocking_hint' => 'Your account is currently blocked. Please see a librarian or administrator.',
+        'blocked_students' => [],
         'blocked_domains' => [],
         'blocked_page_url' => url('/blocked'),
     ]);
