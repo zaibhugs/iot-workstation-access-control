@@ -938,7 +938,7 @@
                     </select>
                 </div>
 
-                <div class="sm:col-span-5">
+                <div class="sm:col-span-4">
                     <label for="new_rule_processes" class="mb-1.5 block text-xs font-semibold text-gray-600">Process names</label>
                     <input
                         id="new_rule_processes"
@@ -965,7 +965,7 @@
                     >
                 </div>
 
-                <div class="flex items-end sm:col-span-1">
+                <div class="flex items-end sm:col-span-2">
                     <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-200 transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-100">
                         <x-icon name="plus" class="h-4 w-4" />
                         Add
@@ -1024,7 +1024,7 @@
                                 </select>
                             </div>
 
-                            <div class="sm:col-span-5">
+                            <div class="sm:col-span-4">
                                 <label for="rule_{{ $rule->id }}_processes" class="mb-1.5 block text-xs font-semibold text-gray-600">Process names</label>
                                 <input
                                     id="rule_{{ $rule->id }}_processes"
@@ -1050,7 +1050,7 @@
                                 >
                             </div>
 
-                            <div class="flex items-end sm:col-span-1">
+                            <div class="flex items-end sm:col-span-2">
                                 <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-200 transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-100">
                                     <x-icon name="save-floppy" class="h-4 w-4" />
                                     Save
