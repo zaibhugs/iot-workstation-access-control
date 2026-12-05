@@ -30,4 +30,5 @@ Route::middleware(['device.auth', 'reap.sessions'])->group(function () {
     Route::post('/access/scan', [AccessController::class, 'scan']);
     Route::post('/access/logout', [AccessController::class, 'logout']);
     Route::post('/access/usage', [AccessController::class, 'usage']);
+    Route::post('/access/visited-sites', [AccessController::class, 'visitedSites']);
 });
