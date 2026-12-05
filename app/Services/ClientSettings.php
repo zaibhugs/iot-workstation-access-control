@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\BlockedStudent;
+use App\Models\BlockedDomain;
 use App\Models\BrowserDetectionRule;
 use Illuminate\Support\Facades\DB;
 
@@ -23,6 +24,7 @@ class ClientSettings
     public const ADMIN_PIN_KEY = 'client_admin_pin';
     public const STUDENT_BLOCKING_ENABLED_KEY = 'student_blocking_enabled';
     public const STUDENT_BLOCKING_HINT_KEY = 'student_blocking_hint';
+    public const BLOCKED_PAGE_URL_KEY = 'blocked_page_url';
 
     public const LEGACY_NO_PRESENCE_KEY = 'kiosk_no_presence_timeout_seconds';
     public const LEGACY_WARNING_KEY = 'kiosk_inactivity_warning_seconds';
@@ -89,6 +91,10 @@ class ClientSettings
             'student_blocking_enabled' => $this->studentBlockingEnabled(),
             'student_blocking_hint' => $this->studentBlockingHint(),
             'blocked_students' => $this->blockedStudents(),
+            // Normalized enabled domains blocked on workstations during active sessions.
+            'blocked_domains' => $this->blockedDomains(),
+            // Block-page URL used by the client when a blocked domain is detected.
+            'blocked_page_url' => $this->blockedPageUrl(),
         ];
     }
 
@@ -145,6 +151,42 @@ class ClientSettings
             ->all();
 
         return $rules !== [] ? $rules : BrowserDetectionRule::defaultClientRules();
+    }
+
+    /**
+     * Enabled blocked domains for the desktop client (normalized host only).
+     *
+     * @return array<int, string>
+     */
+    public function blockedDomains(): array
+    {
+        return BlockedDomain::query()
+            ->where('is_enabled', true)
+            ->orderBy('domain')
+            ->pluck('domain')
+            ->map(fn ($domain) => trim((string) $domain))
+            ->filter(fn (string $domain) => $domain !== '')
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Absolute URL to the block page shown when a domain is blocked.
+     */
+    public function blockedPageUrl(): string
+    {
+        $configured = trim((string) (DB::table('system_settings')
+            ->where('key', self::BLOCKED_PAGE_URL_KEY)
+            ->value('value') ?? ''));
+
+        if ($configured !== '' && filter_var($configured, FILTER_VALIDATE_URL) !== false) {
+            $scheme = strtolower((string) parse_url($configured, PHP_URL_SCHEME));
+            if (in_array($scheme, ['http', 'https'], true)) {
+                return $configured;
+            }
+        }
+
+        return url('/blocked');
     }
 
     /**

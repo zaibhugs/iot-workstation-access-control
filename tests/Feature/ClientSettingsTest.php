@@ -22,6 +22,8 @@ it('uses the safe defaults when nothing has been saved', function () {
             ['display_name' => 'Edge', 'family' => 'chromium', 'process_names' => ['msedge'], 'is_enabled' => true],
             ['display_name' => 'Chrome', 'family' => 'chromium', 'process_names' => ['chrome'], 'is_enabled' => true],
         ],
+        'blocked_domains' => [],
+        'blocked_page_url' => url('/blocked'),
     ]);
 });
 
@@ -44,6 +46,8 @@ it('clamps stored values into their safe range', function () {
         ['display_name' => 'Edge', 'family' => 'chromium', 'process_names' => ['msedge'], 'is_enabled' => true],
         ['display_name' => 'Chrome', 'family' => 'chromium', 'process_names' => ['chrome'], 'is_enabled' => true],
     ]);
+    expect($config['blocked_domains'])->toBe([]);
+    expect($config['blocked_page_url'])->toBe(url('/blocked'));
 });
 
 it('reads legacy kiosk keys for backward compatibility', function () {
@@ -64,6 +68,8 @@ it('reads legacy kiosk keys for backward compatibility', function () {
             ['display_name' => 'Edge', 'family' => 'chromium', 'process_names' => ['msedge'], 'is_enabled' => true],
             ['display_name' => 'Chrome', 'family' => 'chromium', 'process_names' => ['chrome'], 'is_enabled' => true],
         ],
+        'blocked_domains' => [],
+        'blocked_page_url' => url('/blocked'),
     ]);
 });
 
@@ -77,7 +83,8 @@ it('returns the client config to an authenticated device', function () {
         ->assertJsonPath('config.inactivity_warning_seconds', 10)
         ->assertJsonPath('config.shutdown_grace_seconds', 90)
         ->assertJsonPath('config.disable_task_manager', false)
-        ->assertJsonPath('config.admin_pin', '');
+        ->assertJsonPath('config.admin_pin', '')
+        ->assertJsonPath('config.blocked_domains', []);
 });
 
 it('rejects a config request without a device token', function () {
@@ -115,6 +122,8 @@ it('shows and saves the client behavior settings from the admin page', function 
             ['display_name' => 'Edge', 'family' => 'chromium', 'process_names' => ['msedge'], 'is_enabled' => true],
             ['display_name' => 'Chrome', 'family' => 'chromium', 'process_names' => ['chrome'], 'is_enabled' => true],
         ],
+        'blocked_domains' => [],
+        'blocked_page_url' => url('/blocked'),
     ]);
 
     expect(DB::table('system_settings')->where('key', ClientSettings::NO_PRESENCE_KEY)->value('value'))

@@ -5,7 +5,9 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BlockedStudentController;
+use App\Http\Controllers\BlockedPageController;
 use App\Http\Controllers\BrowserDetectionRuleController;
+use App\Http\Controllers\BlockedDomainController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\ForgotPasswordController;
 use App\Http\Controllers\MonitoringController;
@@ -18,6 +20,7 @@ use Illuminate\Support\Facades\Route;
 // Public Routes
 // Browser visitors see the homepage; installed PWAs launch via manifest start_url (/dashboard).
 Route::view('/', 'welcome')->middleware('guest');
+Route::get('/blocked', [BlockedPageController::class, 'show'])->name('blocked.page');
 
 // Authentication
 // Same for the login form: an active session goes to the dashboard.
@@ -122,5 +125,10 @@ Route::middleware('auth')->group(function () {
         Route::post('/settings/blocked-students', [BlockedStudentController::class, 'store'])->name('settings.blocked-students.store');
         Route::put('/settings/blocked-students/{blockedStudent}', [BlockedStudentController::class, 'update'])->name('settings.blocked-students.update');
         Route::delete('/settings/blocked-students/{blockedStudent}', [BlockedStudentController::class, 'destroy'])->name('settings.blocked-students.destroy');
+
+        // Blocked domains (admin-editable, synced to the desktop client)
+        Route::post('/settings/blocked-domains', [BlockedDomainController::class, 'store'])->name('settings.blocked-domains.store');
+        Route::put('/settings/blocked-domains/{blockedDomain}', [BlockedDomainController::class, 'update'])->name('settings.blocked-domains.update');
+        Route::delete('/settings/blocked-domains/{blockedDomain}', [BlockedDomainController::class, 'destroy'])->name('settings.blocked-domains.destroy');
     });
 });

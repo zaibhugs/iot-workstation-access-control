@@ -32,4 +32,5 @@ Route::middleware(['device.auth', 'reap.sessions'])->group(function () {
     Route::post('/access/logout', [AccessController::class, 'logout']);
     Route::post('/access/usage', [AccessController::class, 'usage']);
     Route::post('/access/visited-sites', [AccessController::class, 'visitedSites']);
+    Route::post('/access/blocked-domains', [AccessController::class, 'blockedDomainAttempt']);
 });
