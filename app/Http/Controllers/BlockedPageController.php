@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 namespace App\Http\Controllers;
 
@@ -25,7 +25,7 @@ class BlockedPageController extends Controller
         return response()
             ->view('blocked', [
                 'title' => $title !== '' ? $title : 'Access Blocked',
-                'message' => $message !== '' ? $message : 'This website is not allowed on this workstation during an active session.',
+                'message' => $message !== '' ? $message : 'The website you’re trying to access may be restricted or may violate acceptable use guidelines.',
                 'domain' => $domain,
             ])
             ->header('X-Robots-Tag', 'noindex, nofollow');
