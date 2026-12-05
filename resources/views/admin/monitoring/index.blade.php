@@ -11,6 +11,7 @@
         ['name' => 'commands', 'label' => 'Commands',          'icon' => 'dash-menu'],
         ['name' => 'apps',     'label' => 'Application Usage', 'icon' => 'dashboard'],
         ['name' => 'visited-sites', 'label' => 'Visited Sites', 'icon' => 'globe'],
+        ['name' => 'blocked-domains', 'label' => 'Blocked Attempts', 'icon' => 'shield-cross'],
     ];
 
     $tabUrl = fn (string $name): string => route(

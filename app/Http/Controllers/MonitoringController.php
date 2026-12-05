@@ -6,13 +6,14 @@ use App\Models\Device;
 use App\Models\PcAccessLogs;
 use App\Models\DeviceCommand;
 use App\Models\PcAppUsage;
+use App\Models\PcBlockedDomainAttempt;
 use App\Models\PcVisitedSite;
 use App\Services\SessionService;
 use Illuminate\Http\Request;
 
 class MonitoringController extends Controller
 {
-    private const TABS = ['devices', 'access', 'commands', 'apps', 'visited-sites'];
+    private const TABS = ['devices', 'access', 'commands', 'apps', 'visited-sites', 'blocked-domains'];
 
     private const PER_PAGE = 20;
 
@@ -49,6 +50,7 @@ class MonitoringController extends Controller
         $deviceCommands = null;
         $appUsage = null;
         $visitedSites = null;
+        $blockedAttempts = null;
 
         if ($tab === 'devices') {
             $devices = Device::query()
@@ -242,6 +244,43 @@ class MonitoringController extends Controller
                 });
         }
 
+
+        if ($tab === 'blocked-domains') {
+            $blockedAttempts = PcBlockedDomainAttempt::query()
+                ->with('accessLog')
+                ->when($search !== '', function ($query) use ($search) {
+                    $like = '%' . $search . '%';
+
+                    $query->where(function ($query) use ($like) {
+                        $query->where('domain', 'like', $like)
+                            ->orWhere('browser', 'like', $like)
+                            ->orWhere('action', 'like', $like)
+                            ->orWhere('session_id', 'like', $like)
+                            ->orWhereHas('accessLog', function ($log) use ($like) {
+                                $log->where('student_name', 'like', $like)
+                                    ->orWhere('student_external_id', 'like', $like);
+                            });
+                    });
+                })
+                ->orderByDesc('occurred_at')
+                ->orderByDesc('id')
+                ->paginate(self::PER_PAGE)
+                ->withQueryString()
+                ->through(function (PcBlockedDomainAttempt $attempt) {
+                    return [
+                        'id'                  => $attempt->id,
+                        'session_id'          => $attempt->session_id,
+                        'student_external_id' => optional($attempt->accessLog)->student_external_id,
+                        'student_name'        => optional($attempt->accessLog)->student_name,
+                        'domain'              => $attempt->domain,
+                        'browser'             => $attempt->browser,
+                        'action'              => $attempt->action,
+                        'occurred_at'         => $attempt->occurred_at
+                            ? $attempt->occurred_at->format('M d, Y g:i A')
+                            : 'N/A',
+                    ];
+                });
+        }
         return view('admin.monitoring.index', compact(
             'tab',
             'search',
@@ -254,7 +293,8 @@ class MonitoringController extends Controller
             'accessLogs',
             'deviceCommands',
             'appUsage',
-            'visitedSites'
+            'visitedSites',
+            'blockedAttempts'
         ));
     }
 }
