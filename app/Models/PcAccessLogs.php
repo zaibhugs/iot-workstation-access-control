@@ -36,4 +36,9 @@ class PcAccessLogs extends Model
     // Explicitly state the foreign key and local key since they aren't 'id'
     return $this->hasMany(PcAppUsage::class, 'session_id', 'session_id');
 }
+
+    public function visitedSites()
+    {
+        return $this->hasMany(PcVisitedSite::class, 'session_id', 'session_id');
+    }
 }

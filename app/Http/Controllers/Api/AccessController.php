@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\PcAccessLogs;
 use App\Models\PcAppUsage;
+use App\Models\PcVisitedSite;
+use App\Services\DomainNormalizer;
 use App\Services\MisStudentLookup;
 use App\Services\SessionService;
 use Illuminate\Http\Request;
@@ -236,6 +238,80 @@ class AccessController extends Controller
                 'rfid_uid' => $session?->rfid_uid,
                 'app_name' => $name,
                 'seconds' => $app['seconds'],
+                'occurred_at' => $occurredAt,
+            ]);
+
+            $recorded++;
+        }
+
+        return response()->json([
+            'success' => true,
+            'recorded' => $recorded,
+        ], Response::HTTP_OK);
+    }
+
+    /**
+     * Record in-session website domains for one session.
+     *
+     * Expected body (sent by the desktop client):
+     *   session_id  - id returned by /api/access/scan
+     *   occurred_at - optional ISO-8601 flush time (defaults to now)
+     *   sites       - [{ "domain": "youtube.com", "browser": "edge", "seconds": 60 }]
+     *
+     * Only the normalized domain is stored. Paths, query strings, fragments,
+     * ports, and credentials are discarded server-side as well.
+     */
+    public function visitedSites(Request $request)
+    {
+        $validated = $request->validate([
+            'session_id' => 'required|string|max:64',
+            'occurred_at' => 'sometimes|date',
+            'sites' => 'required|array|max:200',
+            'sites.*.domain' => 'required|string|max:2048',
+            'sites.*.browser' => 'sometimes|nullable|string|max:50',
+            'sites.*.seconds' => 'required|integer|min:0|max:86400',
+        ]);
+
+        $occurredAt = isset($validated['occurred_at'])
+            ? \Illuminate\Support\Carbon::parse($validated['occurred_at'])
+            : now();
+
+        $session = PcAccessLogs::where('session_id', $validated['session_id'])
+            ->where('event_type', 'time_in')
+            ->first();
+
+        $sites = [];
+
+        foreach ($validated['sites'] as $site) {
+            $domain = DomainNormalizer::normalize((string) ($site['domain'] ?? ''));
+
+            if ($domain === null || (int) $site['seconds'] <= 0) {
+                continue;
+            }
+
+            $browser = trim((string) ($site['browser'] ?? '')) ?: null;
+            $key = $domain.'|'.($browser ?? '');
+
+            if (! isset($sites[$key])) {
+                $sites[$key] = [
+                    'domain' => $domain,
+                    'browser' => $browser,
+                    'seconds' => 0,
+                ];
+            }
+
+            $sites[$key]['seconds'] += (int) $site['seconds'];
+        }
+
+        $recorded = 0;
+
+        foreach ($sites as $site) {
+            PcVisitedSite::create([
+                'session_id' => $validated['session_id'],
+                'rfid_uid' => $session?->rfid_uid,
+                'domain' => $site['domain'],
+                'browser' => $site['browser'],
+                'seconds' => $site['seconds'],
                 'occurred_at' => $occurredAt,
             ]);
 

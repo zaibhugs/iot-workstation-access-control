@@ -4,6 +4,7 @@ use App\Models\Device;
 use App\Models\DeviceCommand;
 use App\Models\PcAccessLogs;
 use App\Models\PcAppUsage;
+use App\Models\PcVisitedSite;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -185,6 +186,62 @@ it('searches application usage by app and student', function () {
         ->assertOk()
         ->assertSee('Google Chrome')
         ->assertSee('Microsoft Word');
+});
+
+it('paginates and searches visited sites by domain, browser, and student', function () {
+    $device = sessionTestDevice();
+    $log = monitoringAccessLog($device, [
+        'student_name'        => 'DELA CRUZ, Juan',
+        'student_external_id' => '2310111-1',
+    ]);
+
+    foreach (range(1, 25) as $i) {
+        PcVisitedSite::create([
+            'session_id'  => $log->session_id,
+            'rfid_uid'    => 'RID-1',
+            'domain'      => sprintf('site%02d.example.com', $i),
+            'browser'     => 'edge',
+            'seconds'     => 60,
+            'occurred_at' => now()->subMinutes($i),
+        ]);
+    }
+
+    PcVisitedSite::create([
+        'session_id'  => $log->session_id,
+        'rfid_uid'    => 'RID-1',
+        'domain'      => 'youtube.com',
+        'browser'     => 'chrome',
+        'seconds'     => 120,
+        'occurred_at' => now(),
+    ]);
+
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->get(route('monitoring', ['tab' => 'visited-sites']))
+        ->assertOk()
+        ->assertViewHas('visitedSites', function ($sites) {
+            return $sites->total() === 26
+                && $sites->perPage() === 20
+                && $sites->count() === 20;
+        });
+
+    $this->actingAs($user)
+        ->get(route('monitoring', ['tab' => 'visited-sites', 'q' => 'youtube']))
+        ->assertOk()
+        ->assertSee('youtube.com')
+        ->assertDontSee('site01.example.com');
+
+    $this->actingAs($user)
+        ->get(route('monitoring', ['tab' => 'visited-sites', 'q' => 'chrome']))
+        ->assertOk()
+        ->assertSee('youtube.com')
+        ->assertDontSee('site01.example.com');
+
+    $this->actingAs($user)
+        ->get(route('monitoring', ['tab' => 'visited-sites', 'q' => '2310111-1']))
+        ->assertOk()
+        ->assertSee('youtube.com');
 });
 
 it('paginates and searches devices', function () {
