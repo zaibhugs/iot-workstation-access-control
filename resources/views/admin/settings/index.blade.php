@@ -13,6 +13,7 @@
             'children' => [
                 'client' => ['label' => 'Client Behavior', 'icon' => 'bolt'],
                 'browser' => ['label' => 'Browser Detection', 'icon' => 'globe'],
+                'blocked' => ['label' => 'Blocked Domains', 'icon' => 'shield-cross'],
             ],
         ],
         'system' => [
@@ -121,8 +122,12 @@
                         <x-icon name="globe" class="h-4 w-4 shrink-0" />
                         <span>Browser Detection</span>
                     </button>
+                    <button type="button" role="tab" id="tab-blocked" aria-controls="panel-blocked" aria-selected="{{ $activeTab === 'blocked' ? 'true' : 'false' }}" data-settings-tab="blocked" data-settings-category="workstation" class="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition {{ $activeTab === 'blocked' ? 'bg-blue-600 text-white shadow-sm' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
+                        <x-icon name="shield-cross" class="h-4 w-4 shrink-0" />
+                        <span>Blocked Domains</span>
+                    </button>
                 </div>
-                <p class="px-3 pb-2 pt-3 text-xs leading-5 text-gray-400">Client behavior and browser tracking.</p>
+                <p class="px-3 pb-2 pt-3 text-xs leading-5 text-gray-400">Client behavior, browser tracking, and blocked sites.</p>
             </div>
             <div data-settings-nav="system" class="{{ $activeCategory !== 'system' ? 'hidden' : '' }}">
                 <p class="px-3 pb-2 pt-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-gray-400">System</p>
@@ -611,6 +616,201 @@
     </section>
 
 
+
+    {{-- =========================================================
+        BLOCKED DOMAINS
+    ========================================================== --}}
+    <section
+        id="panel-blocked"
+        role="tabpanel"
+        aria-labelledby="tab-blocked"
+        data-settings-panel="blocked"
+        class="overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-sm @if ($activeTab !== 'blocked') hidden @endif"
+    >
+
+        <div class="flex flex-col gap-4 p-6 sm:flex-row sm:items-start sm:justify-between sm:p-9">
+
+            <div class="flex items-start gap-4">
+
+                <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+                    <x-icon name="shield-cross" class="h-5 w-5" />
+                </div>
+
+                <div>
+                    <h2 class="text-lg font-bold text-gray-900">Blocked Domains</h2>
+                    <p class="mt-1 max-w-xl text-sm leading-6 text-gray-500">
+                        Domains in this list are blocked on student workstations during an active session.
+                        Enter a domain only (for example, <span class="font-mono">youtube.com</span>).
+                    </p>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="border-t border-gray-100 px-6 py-6 sm:px-9">
+
+            <h3 class="text-sm font-semibold text-gray-900">Add blocked domain</h3>
+
+            <form method="POST" action="{{ route('settings.blocked-domains.store') }}" class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-12">
+
+                @csrf
+                <input type="hidden" name="tab" value="blocked">
+
+                <div class="sm:col-span-5">
+                    <label for="new_blocked_domain" class="mb-1.5 block text-xs font-semibold text-gray-600">Domain</label>
+                    <input
+                        id="new_blocked_domain"
+                        name="domain"
+                        type="text"
+                        value="{{ old('tab') === 'blocked' ? old('domain') : '' }}"
+                        maxlength="255"
+                        required
+                        placeholder="youtube.com"
+                        class="block w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 font-mono text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50"
+                    >
+                </div>
+
+                <div class="sm:col-span-4">
+                    <label for="new_blocked_note" class="mb-1.5 block text-xs font-semibold text-gray-600">Note (optional)</label>
+                    <input
+                        id="new_blocked_note"
+                        name="note"
+                        type="text"
+                        value="{{ old('tab') === 'blocked' ? old('note') : '' }}"
+                        maxlength="255"
+                        placeholder="Social media / video"
+                        class="block w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50"
+                    >
+                </div>
+
+                <div class="flex items-end sm:col-span-1">
+                    <label class="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm font-medium text-gray-700">
+                        <input
+                            type="checkbox"
+                            name="is_enabled"
+                            value="1"
+                            @checked(old('tab') !== 'blocked' || old('is_enabled', '1') == '1')
+                            class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                        >
+                        On
+                    </label>
+                </div>
+
+                <div class="flex items-end sm:col-span-2">
+                    <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-200 transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-100">
+                        <x-icon name="plus" class="h-4 w-4" />
+                        Add
+                    </button>
+                </div>
+
+            </form>
+
+            @if ($errors->any() && old('tab') === 'blocked')
+                <p class="mt-3 text-sm text-red-600">{{ $errors->first() }}</p>
+            @endif
+
+        </div>
+
+
+        <div class="border-t border-gray-100 px-6 py-6 sm:px-9">
+
+            <div class="mb-4 flex items-center justify-between gap-4">
+                <h3 class="text-sm font-semibold text-gray-900">Current blocked domains</h3>
+                <p class="text-xs text-gray-400">{{ $blockedDomains->count() }} {{ \Illuminate\Support\Str::plural('domain', $blockedDomains->count()) }}</p>
+            </div>
+
+            <div class="space-y-4">
+
+                @forelse ($blockedDomains as $blockedDomain)
+
+                    <div class="rounded-2xl border border-gray-200 bg-gray-50/40 p-4">
+
+                        <form method="POST" action="{{ route('settings.blocked-domains.update', $blockedDomain) }}" class="grid grid-cols-1 gap-4 sm:grid-cols-12">
+
+                            @csrf
+                            @method('PUT')
+                            <input type="hidden" name="tab" value="blocked">
+
+                            <div class="sm:col-span-5">
+                                <label for="blocked_{{ $blockedDomain->id }}_domain" class="mb-1.5 block text-xs font-semibold text-gray-600">Domain</label>
+                                <input
+                                    id="blocked_{{ $blockedDomain->id }}_domain"
+                                    name="domain"
+                                    type="text"
+                                    value="{{ old('domain', $blockedDomain->domain) }}"
+                                    maxlength="255"
+                                    required
+                                    class="block w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 font-mono text-sm text-gray-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
+                                >
+                            </div>
+
+                            <div class="sm:col-span-4">
+                                <label for="blocked_{{ $blockedDomain->id }}_note" class="mb-1.5 block text-xs font-semibold text-gray-600">Note</label>
+                                <input
+                                    id="blocked_{{ $blockedDomain->id }}_note"
+                                    name="note"
+                                    type="text"
+                                    value="{{ old('note', $blockedDomain->note) }}"
+                                    maxlength="255"
+                                    placeholder="Optional note"
+                                    class="block w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
+                                >
+                            </div>
+
+                            <div class="flex items-end sm:col-span-1">
+                                <label class="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-700">
+                                    <input type="hidden" name="is_enabled" value="0">
+                                    <input
+                                        type="checkbox"
+                                        name="is_enabled"
+                                        value="1"
+                                        @checked((bool) old('is_enabled', $blockedDomain->is_enabled))
+                                        class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                                    >
+                                    On
+                                </label>
+                            </div>
+
+                            <div class="flex items-end sm:col-span-2">
+                                <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-200 transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-100">
+                                    <x-icon name="save-floppy" class="h-4 w-4" />
+                                    Save
+                                </button>
+                            </div>
+
+                        </form>
+
+                        <form method="POST" action="{{ route('settings.blocked-domains.destroy', $blockedDomain) }}" class="mt-3 border-t border-gray-200/70 pt-3 text-right" onsubmit="return confirm('Remove {{ $blockedDomain->domain }} from the blocked domains list?');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="inline-flex items-center gap-1.5 text-xs font-semibold text-red-500 transition hover:text-red-700">
+                                <x-icon name="trash" class="h-3.5 w-3.5" />
+                                Remove domain
+                            </button>
+                        </form>
+
+                    </div>
+
+                @empty
+
+                    <div class="rounded-2xl border border-dashed border-gray-200 px-5 py-10 text-center">
+                        <p class="text-sm font-semibold text-gray-700">No blocked domains</p>
+                        <p class="mt-1 text-xs text-gray-400">Add a domain above to block it on student workstations during an active session.</p>
+                    </div>
+
+                @endforelse
+
+            </div>
+
+            <p class="mt-4 max-w-2xl text-xs leading-5 text-gray-400">
+                Blocked domains take effect on the next client config refresh. Domain matching is normalized (lowercase, host only, no path/query).
+            </p>
+
+        </div>
+
+    </section>
     {{-- =========================================================
         MIS / LIBRARY API
     ========================================================== --}}

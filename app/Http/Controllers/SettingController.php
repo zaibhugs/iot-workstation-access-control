@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BlockedDomain;
 use App\Models\BrowserDetectionRule;
 use App\Services\ClientSettings;
 use App\Services\MisSettings;
@@ -65,6 +66,10 @@ class SettingController extends Controller
             ->orderBy('id')
             ->get();
 
+        $blockedDomains = BlockedDomain::query()
+            ->orderBy('domain')
+            ->get();
+
         return view(
             'admin.settings.index',
             compact(
@@ -80,7 +85,8 @@ class SettingController extends Controller
                 'adminPin',
                 'studentSingleSessionOnly',
                 'studentMaxConcurrentSessions',
-                'browserRules'
+                'browserRules',
+                'blockedDomains'
             )
         );
     }
