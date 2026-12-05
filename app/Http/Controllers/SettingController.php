@@ -106,7 +106,7 @@ class SettingController extends Controller
 
         $blockedPageUrl = (string) $settings->get('blocked_page_url', '');
         $blockedPageTitle = (string) $settings->get('blocked_page_title', 'Access Blocked');
-        $blockedPageMessage = (string) $settings->get('blocked_page_message', 'This website is not allowed on this workstation during an active session.');
+        $blockedPageMessage = (string) $settings->get('blocked_page_message', 'The website you’re trying to access may be restricted or may violate acceptable use guidelines.');
 
         return view(
             'admin.settings.index',
