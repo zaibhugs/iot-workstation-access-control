@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\PcAccessLogs;
 use App\Models\PcAppUsage;
+use App\Models\PcBlockedDomainAttempt;
 use App\Models\PcVisitedSite;
 use App\Services\DomainNormalizer;
 use App\Services\MisStudentLookup;
@@ -321,6 +322,61 @@ class AccessController extends Controller
         return response()->json([
             'success' => true,
             'recorded' => $recorded,
+        ], Response::HTTP_OK);
+    }
+
+    /**
+     * Record a blocked-domain attempt for one session.
+     *
+     * Expected body (sent by the desktop client):
+     *   session_id  - id returned by /api/access/scan
+     *   occurred_at - optional ISO-8601 time (defaults to now)
+     *   domain      - normalized domain that was blocked
+     *   browser     - optional browser name
+     *   action      - optional action taken (detected|closed_tab|redirected)
+     */
+    public function blockedDomainAttempt(Request $request)
+    {
+        $validated = $request->validate([
+            'session_id' => 'required|string|max:64',
+            'occurred_at' => 'sometimes|date',
+            'domain' => 'required|string|max:2048',
+            'browser' => 'sometimes|nullable|string|max:50',
+            'action' => 'sometimes|nullable|string|max:30',
+        ]);
+
+        $occurredAt = isset($validated['occurred_at'])
+            ? \Illuminate\Support\Carbon::parse($validated['occurred_at'])
+            : now();
+
+        $domain = DomainNormalizer::normalize((string) ($validated['domain'] ?? ''));
+        if ($domain === null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Invalid domain.',
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $session = PcAccessLogs::where('session_id', $validated['session_id'])
+            ->where('event_type', 'time_in')
+            ->first();
+
+        $action = trim((string) ($validated['action'] ?? 'detected'));
+        if ($action === '' || ! in_array($action, ['detected', 'closed_tab', 'redirected'], true)) {
+            $action = 'detected';
+        }
+
+        PcBlockedDomainAttempt::create([
+            'session_id' => $validated['session_id'],
+            'rfid_uid' => $session?->rfid_uid,
+            'domain' => $domain,
+            'browser' => trim((string) ($validated['browser'] ?? '')) ?: null,
+            'action' => $action,
+            'occurred_at' => $occurredAt,
+        ]);
+
+        return response()->json([
+            'success' => true,
         ], Response::HTTP_OK);
     }
 
