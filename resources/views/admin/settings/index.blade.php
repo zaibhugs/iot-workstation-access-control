@@ -1510,7 +1510,7 @@
                     </div>
                 @endif
 
-                <div class="sm:col-span-3">
+                <div class="sm:col-span-4">
                     <label for="block_reason" class="mb-1.5 block text-xs font-semibold text-gray-600">Reason</label>
                     <input
                         id="block_reason"
