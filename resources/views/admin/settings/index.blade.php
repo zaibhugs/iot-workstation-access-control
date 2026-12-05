@@ -5,27 +5,45 @@
 @section('content')
 
 @php
-    $tabs = [
-        'client' => [
-            'label' => 'Client Behavior',
+    $categories = [
+        'workstation' => [
+            'label' => 'Workstation',
             'icon' => 'bolt',
+            'description' => 'Client behavior and browser tracking.',
+            'children' => [
+                'client' => ['label' => 'Client Behavior', 'icon' => 'bolt'],
+                'browser' => ['label' => 'Browser Detection', 'icon' => 'globe'],
+            ],
         ],
-        'mis' => [
-            'label' => 'Student Database / API',
-            'icon' => 'globe',
-        ],
-        'sessions' => [
-            'label' => 'Sessions',
-            'icon' => 'clock',
-        ],
-        'browser' => [
-            'label' => 'Browser Detection',
-            'icon' => 'globe',
+        'system' => [
+            'label' => 'System',
+            'icon' => 'settings',
+            'description' => 'Integrations and session policy.',
+            'children' => [
+                'mis' => ['label' => 'Student Database / API', 'icon' => 'globe'],
+                'sessions' => ['label' => 'Sessions', 'icon' => 'clock'],
+            ],
         ],
     ];
 
+    $leafKeys = [];
+    $leafToCategory = [];
+    foreach ($categories as $categoryKey => $category) {
+        foreach ($category['children'] as $leafKey => $leaf) {
+            $leafKeys[] = $leafKey;
+            $leafToCategory[$leafKey] = $categoryKey;
+        }
+    }
+
     $requestedTab = (string) (request('tab') ?: old('section'));
-    $activeTab = array_key_exists($requestedTab, $tabs) ? $requestedTab : 'client';
+    if (array_key_exists($requestedTab, $categories)) {
+        $activeTab = array_key_first($categories[$requestedTab]['children']);
+    } elseif (in_array($requestedTab, $leafKeys, true)) {
+        $activeTab = $requestedTab;
+    } else {
+        $activeTab = 'client';
+    }
+    $activeCategory = $leafToCategory[$activeTab] ?? 'workstation';
 
     $timerFields = [
         [
@@ -40,109 +58,23 @@
         [
             'name' => 'client_inactivity_warning_seconds',
             'label' => 'Warning Countdown',
-            'value' => old('client_inactivity_warning_seconds', $inactivityWarningSeconds ?? 10),
-            'min' => 3,
-            'max' => 120,
-            'presets' => [['5 s', 5], ['10 s', 10], ['30 s', 30]],
-            'help' => 'How long the "Are you still there?" prompt counts down before the workstation client locks. Allowed 3 to 120 seconds.',
+            'value' => old('client_inactivity_warning_seconds', $inactivityWarningSeconds ?? 120),
+            'min' => 10,
+            'max' => 3600,
+            'presets' => [['30 sec', 30], ['2 min', 120], ['5 min', 300]],
+            'help' => 'How long the warning banner stays visible before the client auto-locks after no presence is detected. Allowed 10 to 3,600 seconds.',
         ],
         [
             'name' => 'client_shutdown_grace_seconds',
             'label' => 'Shutdown Grace Period',
             'value' => old('client_shutdown_grace_seconds', $shutdownGraceSeconds ?? 90),
-            'min' => 5,
+            'min' => 10,
             'max' => 3600,
-            'presets' => [['30 s', 30], ['60 s', 60], ['90 s', 90]],
-            'help' => 'How long the locked screen stays up before the PC powers down. Staff can still scan a card or cancel with the admin PIN. Allowed 5 to 3,600 seconds.',
+            'presets' => [['30 sec', 30], ['90 sec', 90], ['3 min', 180]],
+            'help' => 'How long the client waits after locking before it shuts down the PC. Allowed 10 to 3,600 seconds.',
         ],
     ];
 @endphp
-
-<div class="mx-auto max-w-5xl">
-
-
-
-
-    {{-- Success message --}}
-    @if (session('success'))
-
-        <div
-            id="settings-success-alert"
-            class="mb-6 flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4"
-            role="alert"
-        >
-
-            <div
-                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600"
-            >
-                <x-icon name="check" class="h-5 w-5" />
-            </div>
-
-
-            <div class="min-w-0 flex-1">
-
-                <p class="text-sm font-semibold text-emerald-800">
-                    Settings updated
-                </p>
-
-                <p class="mt-1 text-xs text-emerald-700">
-                    {{ session('success') }}
-                </p>
-
-            </div>
-
-            <button
-                type="button"
-                data-dismiss-alert="settings-success-alert"
-                class="shrink-0 rounded-lg p-1.5 text-emerald-500 transition hover:bg-emerald-100 hover:text-emerald-700"
-                aria-label="Dismiss"
-            >
-                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
-            </button>
-
-        </div>
-
-    @endif
-
-
-    {{-- Validation errors --}}
-    @if ($errors->any())
-
-        <div
-            class="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4"
-            role="alert"
-        >
-
-            <div class="flex gap-3">
-
-                <div
-                    class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-600"
-                >
-                    <x-icon name="clock" class="h-5 w-5" />
-                </div>
-
-
-                <div>
-
-                    <p class="text-sm font-semibold text-red-800">
-                        Please check your settings
-                    </p>
-
-                    <ul class="mt-1.5 list-inside list-disc space-y-1 text-xs leading-5 text-red-700">
-
-                        @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-
-                    </ul>
-
-                </div>
-
-            </div>
-
-        </div>
-
-    @endif
 
 
     {{-- Tabs --}}
@@ -152,19 +84,19 @@
     </div>
 
     <div class="mb-6 flex flex-col gap-3 rounded-2xl border border-gray-100 bg-white p-1.5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-        <div class="flex flex-wrap items-center gap-1" role="tablist" aria-label="Settings sections">
-            @foreach ($tabs as $key => $tab)
+        <div class="flex flex-wrap items-center gap-1" role="tablist" aria-label="Settings categories">
+            @foreach ($categories as $key => $category)
                 <button
                     type="button"
                     role="tab"
-                    id="tab-{{ $key }}"
-                    aria-controls="panel-{{ $key }}"
-                    aria-selected="{{ $activeTab === $key ? 'true' : 'false' }}"
-                    data-settings-tab="{{ $key }}"
-                    class="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition {{ $activeTab === $key ? 'bg-blue-600 text-white shadow-sm' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900' }}"
+                    id="category-{{ $key }}"
+                    aria-controls="settings-shell"
+                    aria-selected="{{ $activeCategory === $key ? 'true' : 'false' }}"
+                    data-settings-category-tab="{{ $key }}"
+                    class="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition {{ $activeCategory === $key ? 'bg-blue-600 text-white shadow-sm' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900' }}"
                 >
-                    <x-icon :name="$tab['icon']" class="h-4 w-4" />
-                    {{ $tab['label'] }}
+                    <x-icon :name="$category['icon']" class="h-4 w-4" />
+                    {{ $category['label'] }}
                 </button>
             @endforeach
         </div>
@@ -174,7 +106,42 @@
         </p>
     </div>
 
+    {{-- Settings layout: one shared shell so every category uses identical sizing/spacing. --}}
+    <div id="settings-shell" class="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-start">
+        <aside class="w-full min-w-0 shrink-0 lg:w-72 xl:w-80">
+            <div class="rounded-2xl border border-gray-100 bg-white p-2 shadow-sm lg:sticky lg:top-6">
+            <div data-settings-nav="workstation" class="{{ $activeCategory !== 'workstation' ? 'hidden' : '' }}">
+                <p class="px-3 pb-2 pt-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-gray-400">Workstation</p>
+                <div class="flex flex-col gap-1" role="tablist" aria-label="Workstation sections">
+                    <button type="button" role="tab" id="tab-client" aria-controls="panel-client" aria-selected="{{ $activeTab === 'client' ? 'true' : 'false' }}" data-settings-tab="client" data-settings-category="workstation" class="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition {{ $activeTab === 'client' ? 'bg-blue-600 text-white shadow-sm' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
+                        <x-icon name="bolt" class="h-4 w-4 shrink-0" />
+                        <span>Client Behavior</span>
+                    </button>
+                    <button type="button" role="tab" id="tab-browser" aria-controls="panel-browser" aria-selected="{{ $activeTab === 'browser' ? 'true' : 'false' }}" data-settings-tab="browser" data-settings-category="workstation" class="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition {{ $activeTab === 'browser' ? 'bg-blue-600 text-white shadow-sm' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
+                        <x-icon name="globe" class="h-4 w-4 shrink-0" />
+                        <span>Browser Detection</span>
+                    </button>
+                </div>
+                <p class="px-3 pb-2 pt-3 text-xs leading-5 text-gray-400">Client behavior and browser tracking.</p>
+            </div>
+            <div data-settings-nav="system" class="{{ $activeCategory !== 'system' ? 'hidden' : '' }}">
+                <p class="px-3 pb-2 pt-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-gray-400">System</p>
+                <div class="flex flex-col gap-1" role="tablist" aria-label="System sections">
+                    <button type="button" role="tab" id="tab-mis" aria-controls="panel-mis" aria-selected="{{ $activeTab === 'mis' ? 'true' : 'false' }}" data-settings-tab="mis" data-settings-category="system" class="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition {{ $activeTab === 'mis' ? 'bg-blue-600 text-white shadow-sm' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
+                        <x-icon name="globe" class="h-4 w-4 shrink-0" />
+                        <span>Student Database / API</span>
+                    </button>
+                    <button type="button" role="tab" id="tab-sessions" aria-controls="panel-sessions" aria-selected="{{ $activeTab === 'sessions' ? 'true' : 'false' }}" data-settings-tab="sessions" data-settings-category="system" class="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition {{ $activeTab === 'sessions' ? 'bg-blue-600 text-white shadow-sm' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
+                        <x-icon name="clock" class="h-4 w-4 shrink-0" />
+                        <span>Sessions</span>
+                    </button>
+                </div>
+                <p class="px-3 pb-2 pt-3 text-xs leading-5 text-gray-400">Integrations and session policy.</p>
+            </div>
+            </div>
+        </aside>
 
+        <div class="min-w-0 w-full flex-1 space-y-6">
     {{-- =========================================================
         CLIENT BEHAVIOR
     ========================================================== --}}
@@ -183,7 +150,7 @@
         role="tabpanel"
         aria-labelledby="tab-client"
         data-settings-panel="client"
-        class="rounded-3xl border border-gray-100 bg-white shadow-sm @if ($activeTab !== 'client') hidden @endif"
+        class="overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-sm @if ($activeTab !== 'client') hidden @endif"
     >
 
         <form
@@ -408,6 +375,241 @@
 
     </section>
 
+    {{-- =========================================================
+        BROWSER DETECTION RULES
+    ========================================================== --}}
+    <section
+        id="panel-browser"
+        role="tabpanel"
+        aria-labelledby="tab-browser"
+        data-settings-panel="browser"
+        class="overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-sm @if ($activeTab !== 'browser') hidden @endif"
+    >
+
+        <div class="flex flex-col gap-4 p-6 sm:flex-row sm:items-start sm:justify-between sm:p-9">
+
+            <div class="flex items-start gap-4">
+
+                <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
+                    <x-icon name="globe" class="h-5 w-5" />
+                </div>
+
+                <div>
+                    <h2 class="text-lg font-bold text-gray-900">Browser Detection</h2>
+                    <p class="mt-1 max-w-xl text-sm leading-6 text-gray-500">
+                        Visited-site tracking reads the active domain from each browser. Map process names to a
+                        browser family here so renamed browsers are detected without a code update.
+                    </p>
+                </div>
+
+            </div>
+
+
+            <form method="POST" action="{{ route('settings.browser-rules.reset') }}" onsubmit="return confirm('Reset all browser detection rules to the built-in Edge and Chrome defaults?');">
+                @csrf
+                <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 hover:text-gray-900">
+                    <x-icon name="refresh" class="h-4 w-4" />
+                    Reset Defaults
+                </button>
+            </form>
+
+        </div>
+
+
+        {{-- Add rule --}}
+        <div class="border-t border-gray-100 px-6 py-6 sm:px-9">
+
+            <h3 class="text-sm font-semibold text-gray-900">Add detection rule</h3>
+
+            <form method="POST" action="{{ route('settings.browser-rules.store') }}" class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-12">
+
+                @csrf
+
+                <div class="sm:col-span-3">
+                    <label for="new_rule_display_name" class="mb-1.5 block text-xs font-semibold text-gray-600">Browser name</label>
+                    <input
+                        id="new_rule_display_name"
+                        name="display_name"
+                        type="text"
+                        value="{{ old('display_name') }}"
+                        maxlength="50"
+                        required
+                        placeholder="Edge"
+                        class="block w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50"
+                    >
+                </div>
+
+                <div class="sm:col-span-2">
+                    <label for="new_rule_family" class="mb-1.5 block text-xs font-semibold text-gray-600">Family</label>
+                    <select
+                        id="new_rule_family"
+                        name="family"
+                        class="block w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50"
+                    >
+                        @foreach (\App\Models\BrowserDetectionRule::FAMILIES as $family)
+                            <option value="{{ $family }}" @selected(old('family', 'chromium') === $family)>{{ ucfirst($family) }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="sm:col-span-4">
+                    <label for="new_rule_processes" class="mb-1.5 block text-xs font-semibold text-gray-600">Process names</label>
+                    <input
+                        id="new_rule_processes"
+                        name="process_names"
+                        type="text"
+                        value="{{ old('process_names') }}"
+                        maxlength="1000"
+                        required
+                        placeholder="msedge, msxedgex"
+                        class="block w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 font-mono text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50"
+                    >
+                </div>
+
+                <div class="sm:col-span-1">
+                    <label for="new_rule_sort" class="mb-1.5 block text-xs font-semibold text-gray-600">Order</label>
+                    <input
+                        id="new_rule_sort"
+                        name="sort_order"
+                        type="number"
+                        min="0"
+                        max="1000"
+                        value="{{ old('sort_order', 30) }}"
+                        class="block w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50"
+                    >
+                </div>
+
+                <div class="flex items-end sm:col-span-2">
+                    <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-200 transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-100">
+                        <x-icon name="plus" class="h-4 w-4" />
+                        Add
+                    </button>
+                </div>
+
+                <p class="text-xs leading-5 text-gray-400 sm:col-span-12">
+                    Comma or newline separated. The <span class="font-mono">.exe</span> suffix is optional and names are stored lowercase.
+                    Chromium covers Edge, Chrome, and other Chromium browsers; Firefox uses its own reader.
+                </p>
+
+            </form>
+
+        </div>
+
+
+        {{-- Existing rules --}}
+        <div class="border-t border-gray-100 px-6 pb-6 pt-6 sm:px-9 sm:pb-9">
+
+            <h3 class="mb-4 text-sm font-semibold text-gray-900">Configured rules</h3>
+
+            <div class="space-y-3">
+
+                @forelse ($browserRules as $rule)
+
+                    <div class="rounded-2xl border border-gray-100 bg-gray-50/40 p-4 sm:p-5">
+
+                        <form method="POST" action="{{ route('settings.browser-rules.update', $rule) }}" class="grid grid-cols-1 gap-4 sm:grid-cols-12">
+
+                            @csrf
+                            @method('PUT')
+
+                            <div class="sm:col-span-3">
+                                <label for="rule_{{ $rule->id }}_name" class="mb-1.5 block text-xs font-semibold text-gray-600">Browser name</label>
+                                <input
+                                    id="rule_{{ $rule->id }}_name"
+                                    name="display_name"
+                                    type="text"
+                                    value="{{ old('display_name', $rule->display_name) }}"
+                                    maxlength="50"
+                                    required
+                                    class="block w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
+                                >
+                            </div>
+
+                            <div class="sm:col-span-2">
+                                <label for="rule_{{ $rule->id }}_family" class="mb-1.5 block text-xs font-semibold text-gray-600">Family</label>
+                                <select
+                                    id="rule_{{ $rule->id }}_family"
+                                    name="family"
+                                    class="block w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
+                                >
+                                    @foreach (\App\Models\BrowserDetectionRule::FAMILIES as $family)
+                                        <option value="{{ $family }}" @selected($rule->family === $family)>{{ ucfirst($family) }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div class="sm:col-span-4">
+                                <label for="rule_{{ $rule->id }}_processes" class="mb-1.5 block text-xs font-semibold text-gray-600">Process names</label>
+                                <input
+                                    id="rule_{{ $rule->id }}_processes"
+                                    name="process_names"
+                                    type="text"
+                                    value="{{ old('process_names', $rule->process_names) }}"
+                                    maxlength="1000"
+                                    required
+                                    class="block w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 font-mono text-sm text-gray-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
+                                >
+                            </div>
+
+                            <div class="sm:col-span-1">
+                                <label for="rule_{{ $rule->id }}_sort" class="mb-1.5 block text-xs font-semibold text-gray-600">Order</label>
+                                <input
+                                    id="rule_{{ $rule->id }}_sort"
+                                    name="sort_order"
+                                    type="number"
+                                    min="0"
+                                    max="1000"
+                                    value="{{ old('sort_order', $rule->sort_order) }}"
+                                    class="block w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
+                                >
+                            </div>
+
+                            <div class="flex items-end sm:col-span-2">
+                                <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-200 transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-100">
+                                    <x-icon name="save-floppy" class="h-4 w-4" />
+                                    Save
+                                </button>
+                            </div>
+
+                            <label class="flex cursor-pointer items-center gap-2 text-xs font-medium text-gray-600 sm:col-span-12">
+                                <input type="hidden" name="is_enabled" value="0">
+                                <input type="checkbox" name="is_enabled" value="1" class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" @checked(old('is_enabled', $rule->is_enabled))>
+                                Enabled (included in the client config)
+                            </label>
+
+                        </form>
+
+                        <form method="POST" action="{{ route('settings.browser-rules.destroy', $rule) }}" class="mt-3 border-t border-gray-200/70 pt-3 text-right" onsubmit="return confirm('Remove the {{ $rule->display_name }} detection rule?');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50">
+                                <x-icon name="trash" class="h-4 w-4" />
+                                Delete
+                            </button>
+                        </form>
+
+                    </div>
+
+                @empty
+
+                    <div class="rounded-2xl border border-dashed border-gray-200 px-5 py-10 text-center">
+                        <p class="text-sm font-semibold text-gray-700">No browser detection rules</p>
+                        <p class="mt-1 text-xs text-gray-400">Add a rule above or reset to the built-in Edge and Chrome defaults.</p>
+                    </div>
+
+                @endforelse
+
+            </div>
+
+            <p class="mt-4 max-w-2xl text-xs leading-5 text-gray-400">
+                Rules reach clients on the next config refresh. If the server is unreachable, the client keeps using its
+                last downloaded rules, then its built-in defaults.
+            </p>
+
+        </div>
+
+    </section>
+
 
     {{-- =========================================================
         MIS / LIBRARY API
@@ -417,7 +619,7 @@
         role="tabpanel"
         aria-labelledby="tab-mis"
         data-settings-panel="mis"
-        class="rounded-3xl border border-gray-100 bg-white shadow-sm @if ($activeTab !== 'mis') hidden @endif"
+        class="overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-sm @if ($activeTab !== 'mis') hidden @endif"
     >
 
         <form
@@ -651,7 +853,7 @@
 
                 <form id="mis-test-form" method="POST" action="{{ route('settings.test-mis-lookup') }}" class="flex flex-col gap-3 sm:flex-row">
                     @csrf
-                    <div class="flex-1">
+                    <div class="min-w-0 flex-1">
                         <label for="mis_test_uid" class="sr-only">RFID UID</label>
                         <input
                             id="mis_test_uid"
@@ -700,7 +902,6 @@
 
     </section>
 
-
     {{-- =========================================================
         SESSIONS
     ========================================================== --}}
@@ -709,7 +910,7 @@
         role="tabpanel"
         aria-labelledby="tab-sessions"
         data-settings-panel="sessions"
-        class="rounded-3xl border border-gray-100 bg-white shadow-sm @if ($activeTab !== 'sessions') hidden @endif"
+        class="overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-sm @if ($activeTab !== 'sessions') hidden @endif"
     >
 
         <form
@@ -860,263 +1061,45 @@
 
     </section>
 
-
-    {{-- =========================================================
-        BROWSER DETECTION RULES
-    ========================================================== --}}
-    <section
-        id="panel-browser"
-        role="tabpanel"
-        aria-labelledby="tab-browser"
-        data-settings-panel="browser"
-        class="rounded-3xl border border-gray-100 bg-white shadow-sm @if ($activeTab !== 'browser') hidden @endif"
-    >
-
-        <div class="flex flex-col gap-4 p-6 sm:flex-row sm:items-start sm:justify-between sm:p-9">
-
-            <div class="flex items-start gap-4">
-
-                <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
-                    <x-icon name="globe" class="h-5 w-5" />
-                </div>
-
-                <div>
-                    <h2 class="text-lg font-bold text-gray-900">Browser Detection</h2>
-                    <p class="mt-1 max-w-xl text-sm leading-6 text-gray-500">
-                        Visited-site tracking reads the active domain from each browser. Map process names to a
-                        browser family here so renamed browsers are detected without a code update.
-                    </p>
-                </div>
-
-            </div>
-
-
-            <form method="POST" action="{{ route('settings.browser-rules.reset') }}" onsubmit="return confirm('Reset all browser detection rules to the built-in Edge and Chrome defaults?');">
-                @csrf
-                <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 hover:text-gray-900">
-                    <x-icon name="refresh" class="h-4 w-4" />
-                    Reset Defaults
-                </button>
-            </form>
-
         </div>
-
-
-        {{-- Add rule --}}
-        <div class="border-t border-gray-100 px-6 py-6 sm:px-9">
-
-            <h3 class="text-sm font-semibold text-gray-900">Add detection rule</h3>
-
-            <form method="POST" action="{{ route('settings.browser-rules.store') }}" class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-12">
-
-                @csrf
-
-                <div class="sm:col-span-3">
-                    <label for="new_rule_display_name" class="mb-1.5 block text-xs font-semibold text-gray-600">Browser name</label>
-                    <input
-                        id="new_rule_display_name"
-                        name="display_name"
-                        type="text"
-                        value="{{ old('display_name') }}"
-                        maxlength="50"
-                        required
-                        placeholder="Edge"
-                        class="block w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50"
-                    >
-                </div>
-
-                <div class="sm:col-span-2">
-                    <label for="new_rule_family" class="mb-1.5 block text-xs font-semibold text-gray-600">Family</label>
-                    <select
-                        id="new_rule_family"
-                        name="family"
-                        class="block w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50"
-                    >
-                        @foreach (\App\Models\BrowserDetectionRule::FAMILIES as $family)
-                            <option value="{{ $family }}" @selected(old('family', 'chromium') === $family)>{{ ucfirst($family) }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div class="sm:col-span-4">
-                    <label for="new_rule_processes" class="mb-1.5 block text-xs font-semibold text-gray-600">Process names</label>
-                    <input
-                        id="new_rule_processes"
-                        name="process_names"
-                        type="text"
-                        value="{{ old('process_names') }}"
-                        maxlength="1000"
-                        required
-                        placeholder="msedge, msxedgex"
-                        class="block w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 font-mono text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50"
-                    >
-                </div>
-
-                <div class="sm:col-span-1">
-                    <label for="new_rule_sort" class="mb-1.5 block text-xs font-semibold text-gray-600">Order</label>
-                    <input
-                        id="new_rule_sort"
-                        name="sort_order"
-                        type="number"
-                        min="0"
-                        max="1000"
-                        value="{{ old('sort_order', 30) }}"
-                        class="block w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50"
-                    >
-                </div>
-
-                <div class="flex items-end sm:col-span-2">
-                    <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-200 transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-100">
-                        <x-icon name="plus" class="h-4 w-4" />
-                        Add
-                    </button>
-                </div>
-
-                <p class="text-xs leading-5 text-gray-400 sm:col-span-12">
-                    Comma or newline separated. The <span class="font-mono">.exe</span> suffix is optional and names are stored lowercase.
-                    Chromium covers Edge, Chrome, and other Chromium browsers; Firefox uses its own reader.
-                </p>
-
-            </form>
-
-        </div>
-
-
-        {{-- Existing rules --}}
-        <div class="border-t border-gray-100 px-6 pb-6 pt-6 sm:px-9 sm:pb-9">
-
-            <h3 class="mb-4 text-sm font-semibold text-gray-900">Configured rules</h3>
-
-            <div class="space-y-3">
-
-                @forelse ($browserRules as $rule)
-
-                    <div class="rounded-2xl border border-gray-100 bg-gray-50/40 p-4 sm:p-5">
-
-                        <form method="POST" action="{{ route('settings.browser-rules.update', $rule) }}" class="grid grid-cols-1 gap-4 sm:grid-cols-12">
-
-                            @csrf
-                            @method('PUT')
-
-                            <div class="sm:col-span-3">
-                                <label for="rule_{{ $rule->id }}_name" class="mb-1.5 block text-xs font-semibold text-gray-600">Browser name</label>
-                                <input
-                                    id="rule_{{ $rule->id }}_name"
-                                    name="display_name"
-                                    type="text"
-                                    value="{{ old('display_name', $rule->display_name) }}"
-                                    maxlength="50"
-                                    required
-                                    class="block w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
-                                >
-                            </div>
-
-                            <div class="sm:col-span-2">
-                                <label for="rule_{{ $rule->id }}_family" class="mb-1.5 block text-xs font-semibold text-gray-600">Family</label>
-                                <select
-                                    id="rule_{{ $rule->id }}_family"
-                                    name="family"
-                                    class="block w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
-                                >
-                                    @foreach (\App\Models\BrowserDetectionRule::FAMILIES as $family)
-                                        <option value="{{ $family }}" @selected($rule->family === $family)>{{ ucfirst($family) }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-
-                            <div class="sm:col-span-4">
-                                <label for="rule_{{ $rule->id }}_processes" class="mb-1.5 block text-xs font-semibold text-gray-600">Process names</label>
-                                <input
-                                    id="rule_{{ $rule->id }}_processes"
-                                    name="process_names"
-                                    type="text"
-                                    value="{{ old('process_names', $rule->process_names) }}"
-                                    maxlength="1000"
-                                    required
-                                    class="block w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 font-mono text-sm text-gray-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
-                                >
-                            </div>
-
-                            <div class="sm:col-span-1">
-                                <label for="rule_{{ $rule->id }}_sort" class="mb-1.5 block text-xs font-semibold text-gray-600">Order</label>
-                                <input
-                                    id="rule_{{ $rule->id }}_sort"
-                                    name="sort_order"
-                                    type="number"
-                                    min="0"
-                                    max="1000"
-                                    value="{{ old('sort_order', $rule->sort_order) }}"
-                                    class="block w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
-                                >
-                            </div>
-
-                            <div class="flex items-end sm:col-span-2">
-                                <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-200 transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-100">
-                                    <x-icon name="save-floppy" class="h-4 w-4" />
-                                    Save
-                                </button>
-                            </div>
-
-                            <label class="flex cursor-pointer items-center gap-2 text-xs font-medium text-gray-600 sm:col-span-12">
-                                <input type="hidden" name="is_enabled" value="0">
-                                <input type="checkbox" name="is_enabled" value="1" class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" @checked(old('is_enabled', $rule->is_enabled))>
-                                Enabled (included in the client config)
-                            </label>
-
-                        </form>
-
-                        <form method="POST" action="{{ route('settings.browser-rules.destroy', $rule) }}" class="mt-3 border-t border-gray-200/70 pt-3 text-right" onsubmit="return confirm('Remove the {{ $rule->display_name }} detection rule?');">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50">
-                                <x-icon name="trash" class="h-4 w-4" />
-                                Delete
-                            </button>
-                        </form>
-
-                    </div>
-
-                @empty
-
-                    <div class="rounded-2xl border border-dashed border-gray-200 px-5 py-10 text-center">
-                        <p class="text-sm font-semibold text-gray-700">No browser detection rules</p>
-                        <p class="mt-1 text-xs text-gray-400">Add a rule above or reset to the built-in Edge and Chrome defaults.</p>
-                    </div>
-
-                @endforelse
-
-            </div>
-
-            <p class="mt-4 max-w-2xl text-xs leading-5 text-gray-400">
-                Rules reach clients on the next config refresh. If the server is unreachable, the client keeps using its
-                last downloaded rules, then its built-in defaults.
-            </p>
-
-        </div>
-
-    </section>
-
-</div>
-
-
+    </div>
 <script>
-    (() => {
-        document.querySelectorAll('[data-dismiss-alert]').forEach((button) => {
+    (function () {
+        const alerts = document.querySelectorAll('[data-alert-dismiss]');
+
+        alerts.forEach((button) => {
             button.addEventListener('click', () => {
                 const alert = document.getElementById(button.dataset.dismissAlert);
                 if (alert) alert.remove();
             });
         });
 
-        const tabs = Array.from(document.querySelectorAll('[data-settings-tab]'));
-        const panels = Array.from(document.querySelectorAll('[data-settings-panel]'));
+        const categoryTabs = Array.from(document.querySelectorAll('[data-settings-category-tab]'));
+        const categoryNavs = Array.from(document.querySelectorAll('[data-settings-nav]'));
+        const leafTabs = Array.from(document.querySelectorAll('[data-settings-tab]'));
+        const leafPanels = Array.from(document.querySelectorAll('[data-settings-panel]'));
 
-        function activate(name, focusTab = false) {
-            if (!tabs.some((tab) => tab.dataset.settingsTab === name)) return;
+        function leafKeysForCategory(category) {
+            return leafTabs
+                .filter((tab) => tab.dataset.settingsCategory === category)
+                .map((tab) => tab.dataset.settingsTab);
+        }
 
-            tabs.forEach((tab) => {
-                const active = tab.dataset.settingsTab === name;
+        function categoryForLeaf(name) {
+            const tab = leafTabs.find((item) => item.dataset.settingsTab === name);
+            return tab ? tab.dataset.settingsCategory : null;
+        }
 
+        function activateLeaf(name, focusTab = false) {
+            const category = categoryForLeaf(name);
+            if (!category) return;
+
+            const allowedLeaves = leafKeysForCategory(category);
+            const leaf = allowedLeaves.includes(name) ? name : allowedLeaves[0];
+            if (!leaf) return;
+
+            categoryTabs.forEach((tab) => {
+                const active = tab.dataset.settingsCategoryTab === category;
                 tab.classList.toggle('bg-blue-600', active);
                 tab.classList.toggle('text-white', active);
                 tab.classList.toggle('shadow-sm', active);
@@ -1125,31 +1108,67 @@
                 tab.classList.toggle('hover:text-gray-900', !active);
                 tab.setAttribute('aria-selected', active ? 'true' : 'false');
                 tab.tabIndex = active ? 0 : -1;
+            });
 
+            categoryNavs.forEach((nav) => {
+                nav.classList.toggle('hidden', nav.dataset.settingsNav !== category);
+            });
+
+            leafTabs.forEach((tab) => {
+                const inCategory = tab.dataset.settingsCategory === category;
+                const active = tab.dataset.settingsTab === leaf;
+                tab.classList.toggle('bg-blue-600', active);
+                tab.classList.toggle('text-white', active);
+                tab.classList.toggle('shadow-sm', active);
+                tab.classList.toggle('text-gray-600', !active);
+                tab.classList.toggle('hover:bg-gray-50', !active);
+                tab.classList.toggle('hover:text-gray-900', !active);
+                tab.setAttribute('aria-selected', active ? 'true' : 'false');
+                tab.tabIndex = (inCategory && active) ? 0 : -1;
                 if (active && focusTab) tab.focus();
             });
 
-            panels.forEach((panel) => {
-                panel.classList.toggle('hidden', panel.dataset.settingsPanel !== name);
+            leafPanels.forEach((panel) => {
+                panel.classList.toggle('hidden', panel.dataset.settingsPanel !== leaf);
             });
 
-            if (window.location.hash !== '#' + name) {
-                history.replaceState(null, '', '#' + name);
+            if (window.location.hash !== '#' + leaf) {
+                history.replaceState(null, '', '#' + leaf);
             }
         }
 
-        tabs.forEach((tab, index) => {
-            tab.addEventListener('click', () => activate(tab.dataset.settingsTab));
+        function activateCategory(category, focusTab = false) {
+            const leaves = leafKeysForCategory(category);
+            if (leaves.length === 0) return;
+
+            const current = leafTabs.find((tab) => tab.dataset.settingsCategory === category && tab.getAttribute('aria-selected') === 'true');
+            activateLeaf((current && current.dataset.settingsTab) || leaves[0], focusTab);
+        }
+
+        categoryTabs.forEach((tab, index) => {
+            tab.addEventListener('click', () => activateCategory(tab.dataset.settingsCategoryTab));
 
             tab.addEventListener('keydown', (event) => {
                 if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
-
                 event.preventDefault();
-
                 const offset = event.key === 'ArrowRight' ? 1 : -1;
-                const next = (index + offset + tabs.length) % tabs.length;
+                const next = (index + offset + categoryTabs.length) % categoryTabs.length;
+                activateCategory(categoryTabs[next].dataset.settingsCategoryTab, true);
+            });
+        });
 
-                activate(tabs[next].dataset.settingsTab, true);
+        leafTabs.forEach((tab) => {
+            tab.addEventListener('click', () => activateLeaf(tab.dataset.settingsTab));
+
+            tab.addEventListener('keydown', (event) => {
+                if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+                event.preventDefault();
+                const siblings = leafKeysForCategory(tab.dataset.settingsCategory);
+                const index = siblings.indexOf(tab.dataset.settingsTab);
+                if (index < 0) return;
+                const offset = event.key === 'ArrowDown' ? 1 : -1;
+                const next = (index + offset + siblings.length) % siblings.length;
+                activateLeaf(siblings[next], true);
             });
         });
 
@@ -1184,32 +1203,9 @@
             update();
         });
 
-        const singleOnly = document.getElementById('student_single_session_only');
-        const singleOnlyLabel = document.getElementById('student_single_session_only_label');
-        const maxWrap = document.getElementById('student_max_concurrent_sessions_wrap');
-        const maxInput = document.getElementById('student_max_concurrent_sessions');
-        const maxValue = document.getElementById('student_max_concurrent_sessions_value');
-        const unlimited = document.getElementById('student_max_concurrent_sessions_unlimited');
-        if (singleOnly && maxWrap && maxInput && maxValue && unlimited) {
-            const sync = () => {
-                const off = !singleOnly.checked;
-                if (singleOnlyLabel) singleOnlyLabel.textContent = singleOnly.checked ? 'On' : 'Off';
-                maxWrap.classList.toggle('hidden', !off);
-                const isUnlimited = unlimited.checked;
-                maxInput.disabled = !off || isUnlimited;
-                if (!isUnlimited && Number.parseInt(maxInput.value, 10) < 2) {
-                    maxInput.value = '2';
-                }
-                maxValue.value = isUnlimited ? '0' : String(Math.max(2, Number.parseInt(maxInput.value, 10) || 2));
-            };
-            singleOnly.addEventListener('change', sync);
-            unlimited.addEventListener('change', sync);
-            maxInput.addEventListener('input', sync);
-            sync();
-        }
-
         const apiKeyInput = document.getElementById('mis_api_key');
-        const apiKeyToggle = document.getElementById('mis_api_key_toggle');
+        const apiKeyToggle = document.querySelector('[data-toggle-password="mis_api_key"]');
+
         if (apiKeyInput && apiKeyToggle) {
             apiKeyToggle.addEventListener('click', () => {
                 const show = apiKeyInput.type === 'password';
@@ -1233,11 +1229,19 @@
         }
 
         const hash = window.location.hash.replace('#', '');
-        const initial = tabs.some((tab) => tab.dataset.settingsTab === hash)
-            ? hash
-            : @json($activeTab);
+        const leafNames = leafTabs.map((tab) => tab.dataset.settingsTab);
+        const categoryNames = categoryTabs.map((tab) => tab.dataset.settingsCategoryTab);
+        const requested = @json($activeTab);
 
-        activate(initial);
+        if (leafNames.includes(hash)) {
+            activateLeaf(hash);
+        } else if (categoryNames.includes(hash)) {
+            activateCategory(hash);
+        } else if (leafNames.includes(requested)) {
+            activateLeaf(requested);
+        } else {
+            activateLeaf('client');
+        }
     })();
 </script>
 
