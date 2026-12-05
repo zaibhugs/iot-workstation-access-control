@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\BlockedStudent;
 use App\Models\PcAccessLogs;
 use App\Models\PcAppUsage;
 use App\Models\PcVisitedSite;
+use App\Services\ClientSettings;
 use App\Services\DomainNormalizer;
 use App\Services\MisStudentLookup;
 use App\Services\SessionService;
@@ -43,9 +45,12 @@ class AccessController extends Controller
         'systemsettingsadminflows',
     ];
 
+    public const CODE_STUDENT_BLOCKED = 'student_blocked';
+
     public function __construct(
         private SessionService $sessions,
-        private MisStudentLookup $mis
+        private MisStudentLookup $mis,
+        private ClientSettings $clientSettings
     ) {}
 
     /**
@@ -99,6 +104,28 @@ class AccessController extends Controller
                 'reason' => $reason,
                 'code' => $misCode ?? MisStudentLookup::CODE_DATABASE_UNAVAILABLE,
                 'hint' => $hint,
+            ], Response::HTTP_OK);
+        }
+
+        $blockedStudent = $this->findBlockedStudent($student['studentNumber'] ?? null, $cardId);
+        if ($blockedStudent !== null) {
+            $blockReason = trim((string) $blockedStudent->reason) ?: BlockedStudent::DEFAULT_REASON;
+
+            $this->writeLog([
+                'occurred_at' => $occurredAt,
+                'rfid_uid' => $cardId,
+                'device_id' => $device->id,
+                'event_type' => 'denied',
+                'result' => 'denied',
+                'reason' => $blockReason,
+                'student' => $student,
+            ]);
+
+            return response()->json([
+                'allowed' => false,
+                'reason' => $blockReason,
+                'code' => self::CODE_STUDENT_BLOCKED,
+                'hint' => $this->clientSettings->studentBlockingHint(),
             ], Response::HTTP_OK);
         }
 
@@ -380,5 +407,29 @@ class AccessController extends Controller
             'reason' => $data['reason'] ?? null,
             'session_id' => $data['session_id'] ?? null,
         ], $snapshot));
+    }
+
+    /**
+     * Return the active student blocking rule and blocked students list for
+     * client-side checking.
+     */
+    public function blockedStudents()
+    {
+        return response()->json([
+            'success' => true,
+            'enabled' => $this->clientSettings->studentBlockingEnabled(),
+            'hint' => $this->clientSettings->studentBlockingHint(),
+            'blocked_students' => $this->clientSettings->blockedStudents(),
+            'fetched_at' => now()->toIso8601String(),
+        ], Response::HTTP_OK);
+    }
+
+    private function findBlockedStudent(?string $studentNumber, string $rfidUid): ?BlockedStudent
+    {
+        if (! $this->clientSettings->studentBlockingEnabled()) {
+            return null;
+        }
+
+        return BlockedStudent::findActiveMatch($studentNumber, $rfidUid);
     }
 }

@@ -28,6 +28,7 @@ Route::middleware(['device.auth', 'reap.sessions'])->group(function () {
 
     // RFID scan / session endpoints used by the desktop client
     Route::post('/access/scan', [AccessController::class, 'scan']);
+    Route::get('/access/blocked-students', [AccessController::class, 'blockedStudents']);
     Route::post('/access/logout', [AccessController::class, 'logout']);
     Route::post('/access/usage', [AccessController::class, 'usage']);
     Route::post('/access/visited-sites', [AccessController::class, 'visitedSites']);

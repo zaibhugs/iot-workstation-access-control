@@ -18,10 +18,11 @@
         'system' => [
             'label' => 'System',
             'icon' => 'settings',
-            'description' => 'Integrations and session policy.',
+            'description' => 'Integrations, session policy, and student blocks.',
             'children' => [
                 'mis' => ['label' => 'Student Database / API', 'icon' => 'globe'],
                 'sessions' => ['label' => 'Sessions', 'icon' => 'clock'],
+                'blocked-students' => ['label' => 'Blocked Students', 'icon' => 'lock'],
             ],
         ],
     ];
@@ -35,7 +36,14 @@
         }
     }
 
-    $requestedTab = (string) (request('tab') ?: old('section'));
+    $requestedTab = (string) (request('tab') ?: old('section') ?: session('active_tab'));
+    if ($requestedTab === '' && $errors->hasAny(['student_number', 'rfid_uid', 'expires_at', 'student_blocking_hint'])) {
+        $requestedTab = 'blocked-students';
+    }
+    $hasExplicitTab = request()->filled('tab')
+        || old('section') !== null
+        || session('active_tab') !== null
+        || $errors->hasAny(['student_number', 'rfid_uid', 'expires_at', 'student_blocking_hint']);
     if (array_key_exists($requestedTab, $categories)) {
         $activeTab = array_key_first($categories[$requestedTab]['children']);
     } elseif (in_array($requestedTab, $leafKeys, true)) {
@@ -135,8 +143,12 @@
                         <x-icon name="clock" class="h-4 w-4 shrink-0" />
                         <span>Sessions</span>
                     </button>
+                    <button type="button" role="tab" id="tab-blocked-students" aria-controls="panel-blocked-students" aria-selected="{{ $activeTab === 'blocked-students' ? 'true' : 'false' }}" data-settings-tab="blocked-students" data-settings-category="system" class="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition {{ $activeTab === 'blocked-students' ? 'bg-blue-600 text-white shadow-sm' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' }}">
+                        <x-icon name="lock" class="h-4 w-4 shrink-0" />
+                        <span>Blocked Students</span>
+                    </button>
                 </div>
-                <p class="px-3 pb-2 pt-3 text-xs leading-5 text-gray-400">Integrations and session policy.</p>
+                <p class="px-3 pb-2 pt-3 text-xs leading-5 text-gray-400">Integrations, session policy, and student blocks.</p>
             </div>
             </div>
         </aside>
@@ -874,7 +886,9 @@
                     </button>
                 </form>
 
-                @php($misTest = session('mis_test_result'))
+                @php
+                    $misTest = session('mis_test_result');
+                @endphp
                 @if($misTest)
                     <div class="mt-4 rounded-xl border {{ $misTest['ok'] ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50' }} p-4 text-sm">
                         <div class="flex flex-wrap items-center gap-2">
@@ -1061,6 +1075,314 @@
 
     </section>
 
+    {{-- =========================================================
+        BLOCKED STUDENTS
+    ========================================================== --}}
+    <section
+        id="panel-blocked-students"
+        role="tabpanel"
+        aria-labelledby="tab-blocked-students"
+        data-settings-panel="blocked-students"
+        class="overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-sm @if ($activeTab !== 'blocked-students') hidden @endif"
+    >
+        {{-- Blocking Rules --}}
+        <form
+            method="POST"
+            action="{{ route('settings.update') }}"
+            class="p-6 sm:p-9"
+        >
+            @csrf
+            @method('PUT')
+            <input type="hidden" name="section" value="blocked-students">
+
+            <div class="mb-6 flex items-start gap-4">
+                <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                    <x-icon name="lock" class="h-5 w-5" />
+                </div>
+                <div>
+                    <h2 class="text-lg font-bold text-gray-900">Student Blocking Rules</h2>
+                    <p class="mt-1 max-w-xl text-sm leading-6 text-gray-500">
+                        Block specific students or RFID cards from signing into workstations. Active rules are enforced by the API and synced to desktop clients via <span class="font-mono">/api/device/config</span>.
+                    </p>
+                </div>
+            </div>
+
+            <div class="space-y-4 rounded-2xl border border-gray-100 bg-gray-50/40 p-5 sm:p-6">
+                <label class="flex cursor-pointer items-start justify-between gap-4 rounded-xl border border-gray-100 bg-white p-4">
+                    <div>
+                        <p class="text-sm font-medium text-gray-900">Enforce student blocking</p>
+                        <p class="mt-1 text-xs leading-5 text-gray-500">
+                            When enabled, blocked students are denied on scan and sent to clients for local checking. Disable to pause all blocks without deleting the list.
+                        </p>
+                    </div>
+                    <input type="hidden" name="student_blocking_enabled" value="0">
+                    <input
+                        type="checkbox"
+                        name="student_blocking_enabled"
+                        value="1"
+                        class="mt-1 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                        @checked(old('student_blocking_enabled', $studentBlockingEnabled))
+                    >
+                </label>
+
+                <div>
+                    <label for="student_blocking_hint" class="mb-1.5 block text-xs font-semibold text-gray-600">Default denial hint shown on client</label>
+                    <input
+                        id="student_blocking_hint"
+                        name="student_blocking_hint"
+                        type="text"
+                        maxlength="255"
+                        value="{{ old('student_blocking_hint', $studentBlockingHint) }}"
+                        placeholder="Your account is currently blocked. Please see a librarian or administrator."
+                        class="block w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
+                    >
+                    @error('student_blocking_hint')
+                        <p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div class="flex justify-end pt-1">
+                    <button
+                        type="submit"
+                        class="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-200 transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-100"
+                    >
+                        <x-icon name="save-floppy" class="h-4 w-4" />
+                        Save Blocking Rules
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        {{-- Add Blocked Student --}}
+        <div class="border-t border-gray-100 px-6 py-6 sm:px-9">
+            <h3 class="mb-4 text-sm font-semibold text-gray-900">Add blocked student</h3>
+
+            <form
+                method="POST"
+                action="{{ route('settings.blocked-students.store') }}"
+                class="grid grid-cols-1 gap-4 sm:grid-cols-12"
+            >
+                @csrf
+                <input type="hidden" name="section" value="blocked-students">
+
+                <div class="sm:col-span-3">
+                    <label for="block_student_number" class="mb-1.5 block text-xs font-semibold text-gray-600">Student Number</label>
+                    <input
+                        id="block_student_number"
+                        name="student_number"
+                        type="text"
+                        maxlength="100"
+                        value="{{ old('student_number') }}"
+                        class="block w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50"
+                    >
+                </div>
+
+                <div class="sm:col-span-3">
+                    <label for="block_rfid_uid" class="mb-1.5 block text-xs font-semibold text-gray-600">RFID Card UID</label>
+                    <input
+                        id="block_rfid_uid"
+                        name="rfid_uid"
+                        type="text"
+                        maxlength="100"
+                        value="{{ old('rfid_uid') }}"
+
+                        class="block w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 font-mono text-sm uppercase text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50"
+                    >
+                </div>
+
+                <div class="sm:col-span-3">
+                    <label for="block_student_name" class="mb-1.5 block text-xs font-semibold text-gray-600">Student Name </label>
+                    <input
+                        id="block_student_name"
+                        name="student_name"
+                        type="text"
+                        maxlength="150"
+                        value="{{ old('student_name') }}"
+                        class="block w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50"
+                    >
+                </div>
+
+                <div class="sm:col-span-3">
+                    <label for="block_expires_at" class="mb-1.5 block text-xs font-semibold text-gray-600">Expires At (optional)</label>
+                    <input
+                        id="block_expires_at"
+                        name="expires_at"
+                        type="datetime-local"
+                        value="{{ old('expires_at') }}"
+                        class="block w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50"
+                    >
+                </div>
+
+                <div class="sm:col-span-3">
+                    <label for="block_reason" class="mb-1.5 block text-xs font-semibold text-gray-600">Reason</label>
+                    <input
+                        id="block_reason"
+                        name="reason"
+                        type="text"
+                        maxlength="255"
+                        value="{{ old('reason') }}"
+                        placeholder="e.g. Unreturned equipment or policy violation"
+                        class="block w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50"
+                    >
+                </div>
+
+                <div class="flex items-end sm:col-span-2">
+                    <button
+                        type="submit"
+                        class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-200 transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-100"
+                    >
+                        <x-icon name="plus" class="h-4 w-4" />
+                        Block
+                    </button>
+                </div>
+
+                @if ($errors->has('student_number') || $errors->has('rfid_uid') || $errors->has('expires_at'))
+                    <div class="space-y-1 text-xs font-medium text-red-600 sm:col-span-12">
+                        @error('student_number')<p>{{ $message }}</p>@enderror
+                        @error('expires_at')<p>{{ $message }}</p>@enderror
+                    </div>
+                @endif
+
+                <p class="text-xs leading-5 text-gray-400 sm:col-span-12">
+                    Provide a Student Number, an RFID Card UID, or both. Leave Expiry blank for an indefinite block.
+                </p>
+            </form>
+        </div>
+
+        {{-- Paginated Blocked Students List --}}
+        <div class="border-t border-gray-100 px-6 pb-6 pt-6 sm:px-9 sm:pb-9">
+            <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <h3 class="text-sm font-semibold text-gray-900">
+                        Blocked students
+                        <span class="ml-1.5 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">
+                            {{ $blockedStudents->total() }}
+                        </span>
+                    </h3>
+                </div>
+
+                <form method="GET" action="{{ route('settings.index') }}" class="flex items-center gap-2">
+                    <input type="hidden" name="tab" value="blocked-students">
+                    <div class="relative">
+                        <input
+                            type="text"
+                            name="blocked_search"
+                            value="{{ $blockedSearch }}"
+                            placeholder="Search student or UID..."
+                            class="w-full rounded-xl border border-gray-200 bg-gray-50 py-2 pl-3 pr-8 text-xs text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50 sm:w-56"
+                        >
+                    </div>
+                    <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 transition hover:bg-gray-50">
+                        <x-icon name="search" class="h-3.5 w-3.5" />
+                        Search
+                    </button>
+                    @if ($blockedSearch !== '')
+                        <a href="{{ route('settings.index', ['tab' => 'blocked-students']) }}" class="text-xs font-medium text-gray-500 hover:text-gray-700">
+                            Clear
+                        </a>
+                    @endif
+                </form>
+            </div>
+
+            <div class="space-y-3">
+                @forelse ($blockedStudents as $blocked)
+                    @php
+                        $isExpired = $blocked->isExpired();
+                        $statusLabel = ! $blocked->is_active ? 'Paused' : ($isExpired ? 'Expired' : 'Active');
+                        $statusClass = ! $blocked->is_active
+                            ? 'bg-gray-100 text-gray-600'
+                            : ($isExpired ? 'bg-amber-100 text-amber-700' : 'bg-red-100 text-red-700');
+                    @endphp
+
+                    <div class="flex flex-col gap-3 rounded-2xl border border-gray-100 bg-gray-50/40 p-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div class="min-w-0 flex-1 space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold {{ $statusClass }}">
+                                    {{ $statusLabel }}
+                                </span>
+                                @if ($blocked->student_name)
+                                    <span class="text-sm font-semibold text-gray-900">{{ $blocked->student_name }}</span>
+                                @endif
+                                @if ($blocked->student_number)
+                                    <span class="rounded-lg bg-white px-2 py-0.5 text-xs font-medium text-gray-700 ring-1 ring-gray-200/80">
+                                        No: {{ $blocked->student_number }}
+                                    </span>
+                                @endif
+                                @if ($blocked->rfid_uid)
+                                    <span class="rounded-lg bg-white px-2 py-0.5 font-mono text-xs font-medium text-gray-700 ring-1 ring-gray-200/80">
+                                        UID: {{ $blocked->rfid_uid }}
+                                    </span>
+                                @endif
+                            </div>
+
+                            <p class="text-xs text-gray-600">
+                                {{ $blocked->reason ?: \App\Models\BlockedStudent::DEFAULT_REASON }}
+                            </p>
+
+                            <p class="text-[11px] text-gray-400">
+                                Added {{ $blocked->created_at?->diffForHumans() }}
+                                @if ($blocked->expires_at)
+                                    &middot; Expires {{ $blocked->expires_at->format('M j, Y g:i A') }}
+                                @endif
+                            </p>
+                        </div>
+
+                        <div class="flex shrink-0 items-center gap-2">
+                            <form method="POST" action="{{ route('settings.blocked-students.update', $blocked) }}">
+                                @csrf
+                                @method('PUT')
+                                <input type="hidden" name="toggle_only" value="1">
+                                <input type="hidden" name="blocked_page" value="{{ $blockedStudents->currentPage() }}">
+                                <input type="hidden" name="blocked_search" value="{{ $blockedSearch }}">
+                                <button type="submit" class="inline-flex items-center rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-50">
+                                    {{ $blocked->is_active ? 'Unblock' : 'Re-block' }}
+                                </button>
+                            </form>
+
+                            @php
+                                $removeLabel = $blocked->student_name
+                                    ?: ($blocked->student_number ?: $blocked->rfid_uid);
+                                $removeAction = route('settings.blocked-students.destroy', array_filter([
+                                    'blockedStudent' => $blocked,
+                                    'blocked_page' => $blockedStudents->currentPage(),
+                                    'blocked_search' => $blockedSearch !== '' ? $blockedSearch : null,
+                                ], fn ($value) => $value !== null));
+                            @endphp
+                            <button
+                                type="button"
+                                onclick="openGlobalConfirmModal({
+                                    action: @js($removeAction),
+                                    method: 'DELETE',
+                                    type: 'delete',
+                                    title: 'Remove Blocked Student',
+                                    message: @js('Are you sure you want to remove ' . $removeLabel . ' from the blocked students list?'),
+                                    btnText: 'Remove'
+                                })"
+                                class="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50"
+                            >
+                                <x-icon name="trash" class="h-4 w-4" />
+                                Remove
+                            </button>
+                        </div>
+                    </div>
+                @empty
+                    <div class="rounded-2xl border border-dashed border-gray-200 px-5 py-10 text-center">
+                        <p class="text-sm font-semibold text-gray-700">No blocked students</p>
+                        <p class="mt-1 text-xs text-gray-400">
+                            {{ $blockedSearch !== '' ? 'No blocked students matched your search.' : 'Add a student number or RFID card UID above to block workstation access.' }}
+                        </p>
+                    </div>
+                @endforelse
+            </div>
+
+            @if ($blockedStudents->hasPages())
+                <div class="mt-5 border-t border-gray-100 pt-4">
+                    {{ $blockedStudents->links() }}
+                </div>
+            @endif
+        </div>
+    </section>
+
         </div>
     </div>
 <script>
@@ -1232,8 +1554,11 @@
         const leafNames = leafTabs.map((tab) => tab.dataset.settingsTab);
         const categoryNames = categoryTabs.map((tab) => tab.dataset.settingsCategoryTab);
         const requested = @json($activeTab);
+        const hasExplicitTab = @json($hasExplicitTab);
 
-        if (leafNames.includes(hash)) {
+        if (hasExplicitTab && leafNames.includes(requested)) {
+            activateLeaf(requested);
+        } else if (leafNames.includes(hash)) {
             activateLeaf(hash);
         } else if (categoryNames.includes(hash)) {
             activateCategory(hash);

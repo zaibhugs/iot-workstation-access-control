@@ -4,6 +4,7 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BlockedStudentController;
 use App\Http\Controllers\BrowserDetectionRuleController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\ForgotPasswordController;
@@ -116,5 +117,10 @@ Route::middleware('auth')->group(function () {
         Route::post('/settings/browser-rules/reset', [BrowserDetectionRuleController::class, 'reset'])->name('settings.browser-rules.reset');
         Route::put('/settings/browser-rules/{rule}', [BrowserDetectionRuleController::class, 'update'])->name('settings.browser-rules.update');
         Route::delete('/settings/browser-rules/{rule}', [BrowserDetectionRuleController::class, 'destroy'])->name('settings.browser-rules.destroy');
+
+        // Blocked students (admin-editable, enforced by AccessController & sent to desktop clients)
+        Route::post('/settings/blocked-students', [BlockedStudentController::class, 'store'])->name('settings.blocked-students.store');
+        Route::put('/settings/blocked-students/{blockedStudent}', [BlockedStudentController::class, 'update'])->name('settings.blocked-students.update');
+        Route::delete('/settings/blocked-students/{blockedStudent}', [BlockedStudentController::class, 'destroy'])->name('settings.blocked-students.destroy');
     });
 });

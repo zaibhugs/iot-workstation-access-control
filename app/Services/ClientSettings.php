@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\BlockedStudent;
 use App\Models\BrowserDetectionRule;
 use Illuminate\Support\Facades\DB;
 
@@ -20,6 +21,8 @@ class ClientSettings
     public const GRACE_KEY = 'client_shutdown_grace_seconds';
     public const TASK_MANAGER_KEY = 'client_disable_task_manager';
     public const ADMIN_PIN_KEY = 'client_admin_pin';
+    public const STUDENT_BLOCKING_ENABLED_KEY = 'student_blocking_enabled';
+    public const STUDENT_BLOCKING_HINT_KEY = 'student_blocking_hint';
 
     public const LEGACY_NO_PRESENCE_KEY = 'kiosk_no_presence_timeout_seconds';
     public const LEGACY_WARNING_KEY = 'kiosk_inactivity_warning_seconds';
@@ -31,6 +34,8 @@ class ClientSettings
     public const DEFAULT_WARNING = 10;
     public const DEFAULT_GRACE = 90;
     public const DEFAULT_TASK_MANAGER = false;
+    public const DEFAULT_STUDENT_BLOCKING_ENABLED = true;
+    public const DEFAULT_STUDENT_BLOCKING_HINT = 'Your account is currently blocked. Please see a librarian or administrator.';
 
     public const MIN_NO_PRESENCE = 30;
     public const MAX_NO_PRESENCE = 86400;
@@ -80,7 +85,46 @@ class ClientSettings
             'admin_pin' => $this->setting(self::ADMIN_PIN_KEY, self::LEGACY_ADMIN_PIN_KEY),
             // Admin-editable browser process -> family rules for visited-site tracking.
             'browser_detection_rules' => $this->browserDetectionRules(),
+            // Student blocking rule & active blocked students list for client-side checking.
+            'student_blocking_enabled' => $this->studentBlockingEnabled(),
+            'student_blocking_hint' => $this->studentBlockingHint(),
+            'blocked_students' => $this->blockedStudents(),
         ];
+    }
+
+    public function studentBlockingEnabled(): bool
+    {
+        return $this->bool(
+            self::STUDENT_BLOCKING_ENABLED_KEY,
+            self::STUDENT_BLOCKING_ENABLED_KEY,
+            self::DEFAULT_STUDENT_BLOCKING_ENABLED
+        );
+    }
+
+    public function studentBlockingHint(): string
+    {
+        $hint = $this->setting(self::STUDENT_BLOCKING_HINT_KEY);
+
+        return $hint !== '' ? $hint : self::DEFAULT_STUDENT_BLOCKING_HINT;
+    }
+
+    /**
+     * Active, non-expired blocked student records sent to desktop clients.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function blockedStudents(): array
+    {
+        if (! $this->studentBlockingEnabled()) {
+            return [];
+        }
+
+        return BlockedStudent::query()
+            ->active()
+            ->orderBy('id')
+            ->get()
+            ->map(fn (BlockedStudent $student): array => $student->toClientArray())
+            ->all();
     }
 
     /**
@@ -109,11 +153,20 @@ class ClientSettings
      */
     public function version(): string
     {
-        $latest = DB::table('system_settings')
+        $latestSetting = DB::table('system_settings')
             ->whereIn('key', self::allKeys())
             ->max('updated_at');
 
-        return $latest ? (string) $latest : 'defaults';
+        $latestBlock = BlockedStudent::query()->max('updated_at');
+
+        $candidates = array_filter([$latestSetting, $latestBlock]);
+        if ($candidates === []) {
+            return 'defaults';
+        }
+
+        rsort($candidates);
+
+        return (string) $candidates[0];
     }
 
     /**
@@ -129,6 +182,8 @@ class ClientSettings
             self::GRACE_KEY,
             self::TASK_MANAGER_KEY,
             self::ADMIN_PIN_KEY,
+            self::STUDENT_BLOCKING_ENABLED_KEY,
+            self::STUDENT_BLOCKING_HINT_KEY,
         ];
     }
 
@@ -145,6 +200,8 @@ class ClientSettings
             self::GRACE_KEY,
             self::TASK_MANAGER_KEY,
             self::ADMIN_PIN_KEY,
+            self::STUDENT_BLOCKING_ENABLED_KEY,
+            self::STUDENT_BLOCKING_HINT_KEY,
             self::LEGACY_NO_PRESENCE_KEY,
             self::LEGACY_WARNING_KEY,
             self::LEGACY_GRACE_KEY,

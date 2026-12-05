@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BlockedStudent;
 use App\Models\BrowserDetectionRule;
 use App\Services\ClientSettings;
 use App\Services\MisSettings;
@@ -23,7 +24,7 @@ class SettingController extends Controller
     |--------------------------------------------------------------------------
     */
 
-    public function index()
+    public function index(Request $request)
     {
         $settings = DB::table('system_settings')
             ->pluck('value', 'key');
@@ -65,6 +66,27 @@ class SettingController extends Controller
             ->orderBy('id')
             ->get();
 
+        $studentBlockingEnabled = $client['student_blocking_enabled'];
+        $studentBlockingHint = $client['student_blocking_hint'];
+
+        $blockedSearch = trim((string) $request->query('blocked_search', ''));
+        $blockedStudents = BlockedStudent::query()
+            ->when($blockedSearch !== '', function ($query) use ($blockedSearch): void {
+                $like = '%'.$blockedSearch.'%';
+                $query->where(function ($q) use ($like): void {
+                    $q->where('student_number', 'like', $like)
+                        ->orWhere('rfid_uid', 'like', $like)
+                        ->orWhere('student_name', 'like', $like)
+                        ->orWhere('reason', 'like', $like);
+                });
+            })
+            ->latest('id')
+            ->paginate(5, ['*'], 'blocked_page')
+            ->appends([
+                'tab' => 'blocked-students',
+                'blocked_search' => $blockedSearch !== '' ? $blockedSearch : null,
+            ]);
+
         return view(
             'admin.settings.index',
             compact(
@@ -80,7 +102,11 @@ class SettingController extends Controller
                 'adminPin',
                 'studentSingleSessionOnly',
                 'studentMaxConcurrentSessions',
-                'browserRules'
+                'browserRules',
+                'studentBlockingEnabled',
+                'studentBlockingHint',
+                'blockedStudents',
+                'blockedSearch'
             )
         );
     }
@@ -97,7 +123,7 @@ class SettingController extends Controller
         // the original behaviour: validate and save every section at once.
         $section = $request->input('section');
 
-        if (! in_array($section, ['client', 'mis', 'sessions'], true)) {
+        if (! in_array($section, ['client', 'mis', 'sessions', 'blocked-students'], true)) {
             $section = null;
         }
 
@@ -202,6 +228,19 @@ class SettingController extends Controller
             ];
         }
 
+        if ($section === null || $section === 'blocked-students') {
+            $rules['student_blocking_enabled'] = [
+                'nullable',
+                'boolean',
+            ];
+
+            $rules['student_blocking_hint'] = [
+                'nullable',
+                'string',
+                'max:255',
+            ];
+        }
+
         $validated = $request->validate($rules);
 
         $values = [];
@@ -259,6 +298,13 @@ class SettingController extends Controller
             $values[ClientSettings::ADMIN_PIN_KEY] = trim((string) $request->input('client_admin_pin', ''));
         }
 
+        if ($section === null || $section === 'blocked-students') {
+            $values[ClientSettings::STUDENT_BLOCKING_ENABLED_KEY] =
+                $request->boolean('student_blocking_enabled') ? '1' : '0';
+
+            $values[ClientSettings::STUDENT_BLOCKING_HINT_KEY] = trim((string) $request->input('student_blocking_hint', ''));
+        }
+
         DB::transaction(function () use ($values) {
 
             foreach ($values as $key => $value) {
@@ -287,10 +333,13 @@ class SettingController extends Controller
             'client' => 'Client behavior settings saved for every connected workstation client.',
             'mis' => 'MIS / UISA API settings saved.',
             'sessions' => 'Session cleanup settings saved.',
+            'blocked-students' => 'Student blocking rules saved for every connected workstation client.',
         ];
 
         return redirect()
             ->route('settings.index', ['tab' => $tab])
+            ->withFragment($tab)
+            ->with('active_tab', $tab)
             ->with('success', $messages[$tab]);
     }
 
