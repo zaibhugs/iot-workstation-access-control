@@ -107,7 +107,7 @@ it('saves only the settings section that was submitted', function () {
             'section' => 'sessions',
             'stale_session_minutes' => 12,
         ])
-        ->assertRedirect(route('settings.index', ['tab' => 'sessions']));
+        ->assertRedirect(route('settings.index', ['tab' => 'sessions']) . '#sessions');
 
     expect(DB::table('system_settings')->where('key', 'stale_session_minutes')->value('value'))
         ->toBe('12');
