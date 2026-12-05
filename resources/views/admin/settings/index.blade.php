@@ -716,6 +716,45 @@
 
         <div class="border-t border-gray-100 px-6 py-6 sm:px-9">
 
+            <h3 class="text-sm font-semibold text-gray-900">Block page</h3>
+            <p class="mt-1 text-xs leading-5 text-gray-500">When a blocked domain is detected, the client redirects the browser to this page. Leave URL blank to use the built-in page.</p>
+
+            <form method="POST" action="{{ route('settings.update') }}" class="mt-4 space-y-4">
+                @csrf
+                @method('PUT')
+                <input type="hidden" name="section" value="blocked">
+
+                <div>
+                    <label for="blocked_page_url" class="mb-1.5 block text-xs font-semibold text-gray-600">Block page URL (optional)</label>
+                    <input id="blocked_page_url" name="blocked_page_url" type="url" value="{{ old('blocked_page_url', $blockedPageUrl ?? '') }}" maxlength="500" placeholder="{{ url('/blocked') }}"
+                        class="block w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 font-mono text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50">
+                </div>
+
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="blocked_page_title" class="mb-1.5 block text-xs font-semibold text-gray-600">Page title</label>
+                        <input id="blocked_page_title" name="blocked_page_title" type="text" value="{{ old('blocked_page_title', $blockedPageTitle ?? 'Access Blocked') }}" maxlength="120"
+                            class="block w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50">
+                    </div>
+                    <div>
+                        <label for="blocked_page_message" class="mb-1.5 block text-xs font-semibold text-gray-600">Page message</label>
+                        <input id="blocked_page_message" name="blocked_page_message" type="text" value="{{ old('blocked_page_message', $blockedPageMessage ?? '') }}" maxlength="500"
+                            class="block w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50">
+                    </div>
+                </div>
+
+                <div class="flex justify-end">
+                    <button type="submit" class="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-200 transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-100">
+                        <x-icon name="save-floppy" class="h-4 w-4" />
+                        Save Block Page
+                    </button>
+                </div>
+            </form>
+
+        </div>
+
+        <div class="border-t border-gray-100 px-6 py-6 sm:px-9">
+
             <div class="mb-4 flex items-center justify-between gap-4">
                 <h3 class="text-sm font-semibold text-gray-900">Current blocked domains</h3>
                 <p class="text-xs text-gray-400">{{ $blockedDomains->count() }} {{ \Illuminate\Support\Str::plural('domain', $blockedDomains->count()) }}</p>

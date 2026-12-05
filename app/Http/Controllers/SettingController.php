@@ -70,6 +70,10 @@ class SettingController extends Controller
             ->orderBy('domain')
             ->get();
 
+        $blockedPageUrl = (string) $settings->get('blocked_page_url', '');
+        $blockedPageTitle = (string) $settings->get('blocked_page_title', 'Access Blocked');
+        $blockedPageMessage = (string) $settings->get('blocked_page_message', 'This website is not allowed on this workstation during an active session.');
+
         return view(
             'admin.settings.index',
             compact(
@@ -86,7 +90,10 @@ class SettingController extends Controller
                 'studentSingleSessionOnly',
                 'studentMaxConcurrentSessions',
                 'browserRules',
-                'blockedDomains'
+                'blockedDomains',
+                'blockedPageUrl',
+                'blockedPageTitle',
+                'blockedPageMessage'
             )
         );
     }
@@ -103,7 +110,7 @@ class SettingController extends Controller
         // the original behaviour: validate and save every section at once.
         $section = $request->input('section');
 
-        if (! in_array($section, ['client', 'mis', 'sessions'], true)) {
+        if (! in_array($section, ['client', 'mis', 'sessions', 'blocked'], true)) {
             $section = null;
         }
 
@@ -173,6 +180,12 @@ class SettingController extends Controller
             ];
         }
 
+        if ($section === null || $section === 'blocked') {
+            $rules['blocked_page_url'] = ['nullable', 'string', 'max:500'];
+            $rules['blocked_page_title'] = ['nullable', 'string', 'max:120'];
+            $rules['blocked_page_message'] = ['nullable', 'string', 'max:500'];
+        }
+
         if ($section === null || $section === 'client') {
             $rules['client_no_presence_timeout_seconds'] = [
                 'required',
@@ -230,6 +243,19 @@ class SettingController extends Controller
 
         if (array_key_exists('stale_session_minutes', $validated)) {
             $values['stale_session_minutes'] = (string) $validated['stale_session_minutes'];
+        }
+
+        if ($section === null || $section === 'blocked') {
+            $blockedPageUrl = trim((string) $request->input('blocked_page_url', ''));
+            if ($blockedPageUrl !== '' && filter_var($blockedPageUrl, FILTER_VALIDATE_URL) === false) {
+                return redirect()
+                    ->route('settings.index', ['tab' => 'blocked'])
+                    ->withErrors(['blocked_page_url' => 'The blocked page URL must be a valid URL.'])
+                    ->withInput();
+            }
+            $values['blocked_page_url'] = $blockedPageUrl;
+            $values['blocked_page_title'] = trim((string) $request->input('blocked_page_title', ''));
+            $values['blocked_page_message'] = trim((string) $request->input('blocked_page_message', ''));
         }
 
         if ($section === null || $section === 'sessions') {
@@ -293,6 +319,7 @@ class SettingController extends Controller
             'client' => 'Client behavior settings saved for every connected workstation client.',
             'mis' => 'MIS / UISA API settings saved.',
             'sessions' => 'Session cleanup settings saved.',
+            'blocked' => 'Blocked domain settings saved.',
         ];
 
         return redirect()

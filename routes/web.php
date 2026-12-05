@@ -4,6 +4,7 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BlockedPageController;
 use App\Http\Controllers\BrowserDetectionRuleController;
 use App\Http\Controllers\BlockedDomainController;
 use App\Http\Controllers\DeviceController;
@@ -18,6 +19,7 @@ use Illuminate\Support\Facades\Route;
 // Public Routes
 // Browser visitors see the homepage; installed PWAs launch via manifest start_url (/dashboard).
 Route::view('/', 'welcome')->middleware('guest');
+Route::get('/blocked', [BlockedPageController::class, 'show'])->name('blocked.page');
 
 // Authentication
 // Same for the login form: an active session goes to the dashboard.
