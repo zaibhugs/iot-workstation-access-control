@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BrowserDetectionRule;
 use App\Services\ClientSettings;
 use App\Services\MisSettings;
 use App\Services\MisStudentLookup;
@@ -59,6 +60,11 @@ class SettingController extends Controller
             $studentMaxConcurrentSessions = 2;
         }
 
+        $browserRules = BrowserDetectionRule::query()
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
         return view(
             'admin.settings.index',
             compact(
@@ -73,7 +79,8 @@ class SettingController extends Controller
                 'disableTaskManager',
                 'adminPin',
                 'studentSingleSessionOnly',
-                'studentMaxConcurrentSessions'
+                'studentMaxConcurrentSessions',
+                'browserRules'
             )
         );
     }

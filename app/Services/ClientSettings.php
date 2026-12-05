@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\BrowserDetectionRule;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -77,7 +78,29 @@ class ClientSettings
             ),
             // Server-managed admin PIN (cached by clients for offline use). Empty = not set.
             'admin_pin' => $this->setting(self::ADMIN_PIN_KEY, self::LEGACY_ADMIN_PIN_KEY),
+            // Admin-editable browser process -> family rules for visited-site tracking.
+            'browser_detection_rules' => $this->browserDetectionRules(),
         ];
+    }
+
+    /**
+     * Enabled browser detection rules for the desktop client. When none are
+     * enabled (fresh install or accidental deletion), the built-in defaults
+     * keep detection working.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function browserDetectionRules(): array
+    {
+        $rules = BrowserDetectionRule::query()
+            ->where('is_enabled', true)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (BrowserDetectionRule $rule): array => $rule->toClientArray())
+            ->all();
+
+        return $rules !== [] ? $rules : BrowserDetectionRule::defaultClientRules();
     }
 
     /**

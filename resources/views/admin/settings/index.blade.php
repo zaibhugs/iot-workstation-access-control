@@ -18,6 +18,10 @@
             'label' => 'Sessions',
             'icon' => 'clock',
         ],
+        'browser' => [
+            'label' => 'Browser Detection',
+            'icon' => 'globe',
+        ],
     ];
 
     $requestedTab = (string) (request('tab') ?: old('section'));
@@ -853,6 +857,242 @@
             </div>
 
         </form>
+
+    </section>
+
+
+    {{-- =========================================================
+        BROWSER DETECTION RULES
+    ========================================================== --}}
+    <section
+        id="panel-browser"
+        role="tabpanel"
+        aria-labelledby="tab-browser"
+        data-settings-panel="browser"
+        class="rounded-3xl border border-gray-100 bg-white shadow-sm @if ($activeTab !== 'browser') hidden @endif"
+    >
+
+        <div class="flex flex-col gap-4 p-6 sm:flex-row sm:items-start sm:justify-between sm:p-9">
+
+            <div class="flex items-start gap-4">
+
+                <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
+                    <x-icon name="globe" class="h-5 w-5" />
+                </div>
+
+                <div>
+                    <h2 class="text-lg font-bold text-gray-900">Browser Detection</h2>
+                    <p class="mt-1 max-w-xl text-sm leading-6 text-gray-500">
+                        Visited-site tracking reads the active domain from each browser. Map process names to a
+                        browser family here so renamed browsers are detected without a code update.
+                    </p>
+                </div>
+
+            </div>
+
+
+            <form method="POST" action="{{ route('settings.browser-rules.reset') }}" onsubmit="return confirm('Reset all browser detection rules to the built-in Edge and Chrome defaults?');">
+                @csrf
+                <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 hover:text-gray-900">
+                    <x-icon name="refresh" class="h-4 w-4" />
+                    Reset Defaults
+                </button>
+            </form>
+
+        </div>
+
+
+        {{-- Add rule --}}
+        <div class="border-t border-gray-100 px-6 py-6 sm:px-9">
+
+            <h3 class="text-sm font-semibold text-gray-900">Add detection rule</h3>
+
+            <form method="POST" action="{{ route('settings.browser-rules.store') }}" class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-12">
+
+                @csrf
+
+                <div class="sm:col-span-3">
+                    <label for="new_rule_display_name" class="mb-1.5 block text-xs font-semibold text-gray-600">Browser name</label>
+                    <input
+                        id="new_rule_display_name"
+                        name="display_name"
+                        type="text"
+                        value="{{ old('display_name') }}"
+                        maxlength="50"
+                        required
+                        placeholder="Edge"
+                        class="block w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50"
+                    >
+                </div>
+
+                <div class="sm:col-span-2">
+                    <label for="new_rule_family" class="mb-1.5 block text-xs font-semibold text-gray-600">Family</label>
+                    <select
+                        id="new_rule_family"
+                        name="family"
+                        class="block w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50"
+                    >
+                        @foreach (\App\Models\BrowserDetectionRule::FAMILIES as $family)
+                            <option value="{{ $family }}" @selected(old('family', 'chromium') === $family)>{{ ucfirst($family) }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="sm:col-span-5">
+                    <label for="new_rule_processes" class="mb-1.5 block text-xs font-semibold text-gray-600">Process names</label>
+                    <input
+                        id="new_rule_processes"
+                        name="process_names"
+                        type="text"
+                        value="{{ old('process_names') }}"
+                        maxlength="1000"
+                        required
+                        placeholder="msedge, msxedgex"
+                        class="block w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 font-mono text-sm text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50"
+                    >
+                </div>
+
+                <div class="sm:col-span-1">
+                    <label for="new_rule_sort" class="mb-1.5 block text-xs font-semibold text-gray-600">Order</label>
+                    <input
+                        id="new_rule_sort"
+                        name="sort_order"
+                        type="number"
+                        min="0"
+                        max="1000"
+                        value="{{ old('sort_order', 30) }}"
+                        class="block w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50"
+                    >
+                </div>
+
+                <div class="flex items-end sm:col-span-1">
+                    <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-200 transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-100">
+                        <x-icon name="plus" class="h-4 w-4" />
+                        Add
+                    </button>
+                </div>
+
+                <p class="text-xs leading-5 text-gray-400 sm:col-span-12">
+                    Comma or newline separated. The <span class="font-mono">.exe</span> suffix is optional and names are stored lowercase.
+                    Chromium covers Edge, Chrome, and other Chromium browsers; Firefox uses its own reader.
+                </p>
+
+            </form>
+
+        </div>
+
+
+        {{-- Existing rules --}}
+        <div class="border-t border-gray-100 px-6 pb-6 pt-6 sm:px-9 sm:pb-9">
+
+            <h3 class="mb-4 text-sm font-semibold text-gray-900">Configured rules</h3>
+
+            <div class="space-y-3">
+
+                @forelse ($browserRules as $rule)
+
+                    <div class="rounded-2xl border border-gray-100 bg-gray-50/40 p-4 sm:p-5">
+
+                        <form method="POST" action="{{ route('settings.browser-rules.update', $rule) }}" class="grid grid-cols-1 gap-4 sm:grid-cols-12">
+
+                            @csrf
+                            @method('PUT')
+
+                            <div class="sm:col-span-3">
+                                <label for="rule_{{ $rule->id }}_name" class="mb-1.5 block text-xs font-semibold text-gray-600">Browser name</label>
+                                <input
+                                    id="rule_{{ $rule->id }}_name"
+                                    name="display_name"
+                                    type="text"
+                                    value="{{ old('display_name', $rule->display_name) }}"
+                                    maxlength="50"
+                                    required
+                                    class="block w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
+                                >
+                            </div>
+
+                            <div class="sm:col-span-2">
+                                <label for="rule_{{ $rule->id }}_family" class="mb-1.5 block text-xs font-semibold text-gray-600">Family</label>
+                                <select
+                                    id="rule_{{ $rule->id }}_family"
+                                    name="family"
+                                    class="block w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
+                                >
+                                    @foreach (\App\Models\BrowserDetectionRule::FAMILIES as $family)
+                                        <option value="{{ $family }}" @selected($rule->family === $family)>{{ ucfirst($family) }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div class="sm:col-span-5">
+                                <label for="rule_{{ $rule->id }}_processes" class="mb-1.5 block text-xs font-semibold text-gray-600">Process names</label>
+                                <input
+                                    id="rule_{{ $rule->id }}_processes"
+                                    name="process_names"
+                                    type="text"
+                                    value="{{ old('process_names', $rule->process_names) }}"
+                                    maxlength="1000"
+                                    required
+                                    class="block w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 font-mono text-sm text-gray-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
+                                >
+                            </div>
+
+                            <div class="sm:col-span-1">
+                                <label for="rule_{{ $rule->id }}_sort" class="mb-1.5 block text-xs font-semibold text-gray-600">Order</label>
+                                <input
+                                    id="rule_{{ $rule->id }}_sort"
+                                    name="sort_order"
+                                    type="number"
+                                    min="0"
+                                    max="1000"
+                                    value="{{ old('sort_order', $rule->sort_order) }}"
+                                    class="block w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
+                                >
+                            </div>
+
+                            <div class="flex items-end sm:col-span-1">
+                                <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-200 transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-100">
+                                    <x-icon name="save-floppy" class="h-4 w-4" />
+                                    Save
+                                </button>
+                            </div>
+
+                            <label class="flex cursor-pointer items-center gap-2 text-xs font-medium text-gray-600 sm:col-span-12">
+                                <input type="hidden" name="is_enabled" value="0">
+                                <input type="checkbox" name="is_enabled" value="1" class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" @checked(old('is_enabled', $rule->is_enabled))>
+                                Enabled (included in the client config)
+                            </label>
+
+                        </form>
+
+                        <form method="POST" action="{{ route('settings.browser-rules.destroy', $rule) }}" class="mt-3 border-t border-gray-200/70 pt-3 text-right" onsubmit="return confirm('Remove the {{ $rule->display_name }} detection rule?');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50">
+                                <x-icon name="trash" class="h-4 w-4" />
+                                Delete
+                            </button>
+                        </form>
+
+                    </div>
+
+                @empty
+
+                    <div class="rounded-2xl border border-dashed border-gray-200 px-5 py-10 text-center">
+                        <p class="text-sm font-semibold text-gray-700">No browser detection rules</p>
+                        <p class="mt-1 text-xs text-gray-400">Add a rule above or reset to the built-in Edge and Chrome defaults.</p>
+                    </div>
+
+                @endforelse
+
+            </div>
+
+            <p class="mt-4 max-w-2xl text-xs leading-5 text-gray-400">
+                Rules reach clients on the next config refresh. If the server is unreachable, the client keeps using its
+                last downloaded rules, then its built-in defaults.
+            </p>
+
+        </div>
 
     </section>
 

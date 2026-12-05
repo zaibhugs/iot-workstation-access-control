@@ -4,6 +4,7 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BrowserDetectionRuleController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\ForgotPasswordController;
 use App\Http\Controllers\MonitoringController;
@@ -109,5 +110,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');
         Route::put('/settings', [SettingController::class, 'update'])->name('settings.update');
         Route::post('/settings/test-mis-lookup', [SettingController::class, 'testMisLookup'])->name('settings.test-mis-lookup');
+
+        // Browser detection rules (admin-editable, used by the desktop client)
+        Route::post('/settings/browser-rules', [BrowserDetectionRuleController::class, 'store'])->name('settings.browser-rules.store');
+        Route::post('/settings/browser-rules/reset', [BrowserDetectionRuleController::class, 'reset'])->name('settings.browser-rules.reset');
+        Route::put('/settings/browser-rules/{rule}', [BrowserDetectionRuleController::class, 'update'])->name('settings.browser-rules.update');
+        Route::delete('/settings/browser-rules/{rule}', [BrowserDetectionRuleController::class, 'destroy'])->name('settings.browser-rules.destroy');
     });
 });
