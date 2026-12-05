@@ -43,6 +43,13 @@ class BrowserDetectionRule extends Model
                 'is_enabled' => true,
                 'sort_order' => 20,
             ],
+            [
+                'display_name' => 'Firefox',
+                'family' => 'firefox',
+                'process_names' => 'firefox',
+                'is_enabled' => true,
+                'sort_order' => 30,
+            ],
         ];
     }
 

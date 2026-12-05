@@ -100,9 +100,10 @@ it('deletes a rule and resets the defaults', function () {
         ->post(route('settings.browser-rules.reset'))
         ->assertRedirect(route('settings.index', ['tab' => 'browser']));
 
-    expect(BrowserDetectionRule::count())->toBe(2)
+    expect(BrowserDetectionRule::count())->toBe(3)
         ->and(BrowserDetectionRule::where('display_name', 'Edge')->exists())->toBeTrue()
-        ->and(BrowserDetectionRule::where('display_name', 'Chrome')->exists())->toBeTrue();
+        ->and(BrowserDetectionRule::where('display_name', 'Chrome')->exists())->toBeTrue()
+        ->and(BrowserDetectionRule::where('display_name', 'Firefox')->exists())->toBeTrue();
 });
 
 it('exposes enabled rules to an authenticated device', function () {
@@ -145,5 +146,5 @@ it('falls back to the built-in rules when none are enabled', function () {
 
     $names = array_column(app(ClientSettings::class)->browserDetectionRules(), 'display_name');
 
-    expect($names)->toBe(['Edge', 'Chrome']);
+    expect($names)->toBe(['Edge', 'Chrome', 'Firefox']);
 });
