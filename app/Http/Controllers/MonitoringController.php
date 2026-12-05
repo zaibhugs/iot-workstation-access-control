@@ -6,12 +6,13 @@ use App\Models\Device;
 use App\Models\PcAccessLogs;
 use App\Models\DeviceCommand;
 use App\Models\PcAppUsage;
+use App\Models\PcVisitedSite;
 use App\Services\SessionService;
 use Illuminate\Http\Request;
 
 class MonitoringController extends Controller
 {
-    private const TABS = ['devices', 'access', 'commands', 'apps'];
+    private const TABS = ['devices', 'access', 'commands', 'apps', 'visited-sites'];
 
     private const PER_PAGE = 20;
 
@@ -47,6 +48,7 @@ class MonitoringController extends Controller
         $accessLogs = null;
         $deviceCommands = null;
         $appUsage = null;
+        $visitedSites = null;
 
         if ($tab === 'devices') {
             $devices = Device::query()
@@ -202,6 +204,44 @@ class MonitoringController extends Controller
                 });
         }
 
+        if ($tab === 'visited-sites') {
+            // Domain-only records; the student comes from the session's access
+            // log rather than the RFID UID.
+            $visitedSites = PcVisitedSite::query()
+                ->with('accessLog')
+                ->when($search !== '', function ($query) use ($search) {
+                    $like = '%' . $search . '%';
+
+                    $query->where(function ($query) use ($like) {
+                        $query->where('domain', 'like', $like)
+                            ->orWhere('browser', 'like', $like)
+                            ->orWhere('session_id', 'like', $like)
+                            ->orWhereHas('accessLog', function ($log) use ($like) {
+                                $log->where('student_name', 'like', $like)
+                                    ->orWhere('student_external_id', 'like', $like);
+                            });
+                    });
+                })
+                ->orderByDesc('occurred_at')
+                ->orderByDesc('id')
+                ->paginate(self::PER_PAGE)
+                ->withQueryString()
+                ->through(function (PcVisitedSite $site) {
+                    return [
+                        'id'                  => $site->id,
+                        'session_id'          => $site->session_id,
+                        'student_external_id' => optional($site->accessLog)->student_external_id,
+                        'student_name'        => optional($site->accessLog)->student_name,
+                        'domain'              => $site->domain,
+                        'browser'             => $site->browser,
+                        'seconds'             => $site->seconds,
+                        'occurred_at'         => $site->occurred_at
+                            ? $site->occurred_at->format('M d, Y g:i A')
+                            : '—',
+                    ];
+                });
+        }
+
         return view('admin.monitoring.index', compact(
             'tab',
             'search',
@@ -213,7 +253,8 @@ class MonitoringController extends Controller
             'devices',
             'accessLogs',
             'deviceCommands',
-            'appUsage'
+            'appUsage',
+            'visitedSites'
         ));
     }
 }

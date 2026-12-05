@@ -10,6 +10,7 @@
         ['name' => 'access',   'label' => 'Access Events',     'icon' => 'file'],
         ['name' => 'commands', 'label' => 'Commands',          'icon' => 'dash-menu'],
         ['name' => 'apps',     'label' => 'Application Usage', 'icon' => 'dashboard'],
+        ['name' => 'visited-sites', 'label' => 'Visited Sites', 'icon' => 'globe'],
     ];
 
     $tabUrl = fn (string $name): string => route(
@@ -31,7 +32,7 @@
 
 
             <p class="mt-1 max-w-2xl text-sm leading-6 text-gray-500">
-                Every device, access event, command, and application usage record.
+                Every device, access event, command, application usage, and visited site record.
                 Search the active tab, or open Reports for date ranges and exports.
             </p>
 
